@@ -91,8 +91,7 @@ export function untilText(ms: number, now = Date.now(), lang = "en") {
   const hours = Math.floor((d % DAY) / 3_600_000);
   const minutes = Math.floor((d % 3_600_000) / 60_000);
   const parts = days > 0 ? { days, hours } : hours > 0 ? { hours, minutes } : { minutes };
-  const DurationFormat = (Intl as typeof Intl & { DurationFormat?: new (l: string, o?: { style?: string }) => { format: (x: object) => string } }).DurationFormat;
-  if (DurationFormat) return new DurationFormat(locale, { style: "short" }).format(parts);
+  // Always use NumberFormat so the server and the browser print the same string (DurationFormat is missing in some engines).
   const unit = (n: number, u: string) => new Intl.NumberFormat(locale, { style: "unit", unit: u, unitDisplay: "narrow" }).format(n);
   if (days > 0) return `${unit(days, "day")} ${unit(hours, "hour")}`;
   if (hours > 0) return `${unit(hours, "hour")} ${unit(minutes, "minute")}`;

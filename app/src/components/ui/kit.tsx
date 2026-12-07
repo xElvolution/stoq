@@ -7,8 +7,10 @@ import { untilText } from "@/lib/dividends";
 export type AssetKind = "stock" | "crypto";
 
 export function useNow(ms = 1000) {
-  const [now, setNow] = useState(() => Date.now());
+  // 0 on the server and the first client paint so the clock cannot hydrate with a different time.
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), ms);
     return () => clearInterval(id);
   }, [ms]);
@@ -150,16 +152,54 @@ export function Src({ children, tone = "faint" }: { children: React.ReactNode; t
 }
 
 export function useSparks() {
-  const [d, setD] = useState<Record<string, { closes: number[]; change7d: number | null; last: number | null; change24h: number | null; volume24h?: number | null; marketCap?: number | null }>>({});
-  useEffect(() => {
-    let dead = false;
-    const load = () => fetch("/api/sparks").then((r) => r.json()).then((j) => { if (!dead) setD(j.sparks ?? {}); }).catch(() => {});
-    load();
-    // poll quickly while the server is still filling sparklines, then every 5 minutes
-    let n = 0;
-    const fast = setInterval(() => { if (++n > 10) clearInterval(fast); load(); }, 4_000);
-    const id = setInterval(load, 300_000);
-    return () => { dead = true; clearInterval(id); clearInterval(fast); };
-  }, []);
+  const [d, setD] = useState(sparksStore.get());
+  useEffect(() => sparksStore.subscribe(() => setD(sparksStore.get())), []);
   return d;
 }
+
+type SparkMap = Record<string, { closes: number[]; change7d: number | null; last: number | null; change24h: number | null; volume24h?: number | null; marketCap?: number | null }>;
+
+const sparksStore = {
+  v: {} as SparkMap,
+  listeners: new Set<() => void>(),
+  inflight: null as Promise<void> | null,
+  timer: null as ReturnType<typeof setInterval> | null,
+  users: 0,
+  get() { return this.v; },
+  emit() { for (const l of this.listeners) l(); },
+  subscribe(l: () => void) {
+    this.listeners.add(l);
+    this.users++;
+    if (typeof window !== "undefined" && this.timer == null) {
+      this.load();
+      this.timer = setInterval(() => { if (document.visibilityState === "visible") this.load(); }, 20_000);
+      document.addEventListener("visibilitychange", this.onVis);
+    }
+    return () => {
+      this.listeners.delete(l);
+      this.users = Math.max(0, this.users - 1);
+      if (this.users === 0 && this.timer != null) {
+        clearInterval(this.timer);
+        this.timer = null;
+        document.removeEventListener("visibilitychange", this.onVis);
+      }
+    };
+  },
+  onVis() { if (document.visibilityState === "visible") sparksStore.load(); },
+  load() {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return this.inflight;
+    if (this.inflight) return this.inflight;
+    this.inflight = fetch("/api/sparks")
+      .then((r) => r.json())
+      .then((j) => {
+        const next = (j.sparks ?? {}) as SparkMap;
+        if (JSON.stringify(this.v) === JSON.stringify(next)) return;
+        this.v = next;
+        this.emit();
+      })
+      .catch(() => {})
+      .finally(() => { this.inflight = null; });
+    return this.inflight;
+  },
+};
+

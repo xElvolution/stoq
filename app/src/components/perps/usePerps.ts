@@ -8,26 +8,7 @@ import { sendPolling } from "@/lib/predict/send";
 import { useTrader } from "@/components/predict/TraderProvider";
 import type { PerpsState } from "@/lib/perps/server";
 
-export function usePerpsState(ms = 3000) {
-  const [data, setData] = useState<PerpsState | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const load = useCallback(async () => {
-    try {
-      const r = await fetch("/api/perps", { cache: "no-store" });
-      const j = (await r.json()) as PerpsState;
-      setData(j);
-      setError(j.error ?? null);
-    } catch (e) {
-      setError(String(e));
-    }
-  }, []);
-  useEffect(() => {
-    load();
-    const id = setInterval(() => document.visibilityState === "visible" && load(), ms);
-    return () => clearInterval(id);
-  }, [load, ms]);
-  return { data, error, reload: load };
-}
+export { usePerpsState } from "./usePerpsState";
 
 /** The browser reaches a local validator through the app's RPC pass-through, devnet directly. */
 export function usePerpsConnection() {

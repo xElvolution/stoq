@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useSyncExternalStore } from "react";
 import { useMarkets } from "@/components/useMarkets";
-import { usePerpsState } from "@/components/perps/usePerps";
+import { usePerpsState } from "@/components/perps/usePerpsState";
 import { dividendInfo, type DivInfo } from "@/lib/dividends";
 import { CRYPTO } from "@/lib/crypto-list";
 import { useSparks, type AssetKind } from "./kit";

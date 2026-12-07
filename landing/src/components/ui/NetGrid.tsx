@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useTime, useTransform } from "framer-motion";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
@@ -18,17 +18,33 @@ function rosette(c: number, R: number, r: number, d: number, steps = 700) {
   return p;
 }
 
-/** Stoq's mesh: hairline hypotrochoid curves around a dark core. Two counter-rotating layers and a slow breath. */
-export function Mesh({ size = 320, opacity = 0.16, color = "#9945FF", core = 0.42, className = "", style }: { size?: number; opacity?: number; color?: string; core?: number; className?: string; style?: React.CSSProperties }) {
+/** Stoq's mesh: hairline hypotrochoid curves around a dark core. Two counter-rotating layers and a slow breath.
+ *  The moving version only mounts while the mark is on screen, so off-screen cards do not run a frame loop. */
+function MeshPaths({ size, opacity, color, core }: { size: number; opacity: number; color: string; core: number }) {
   const outer = useMemo(() => [0, 1, 2].map((i) => { const R = 190 - i * 34; return rosette(200, R, Math.round(R / (6 + i * 2)), R * (0.24 + i * 0.03)); }), []);
   const inner = useMemo(() => [0, 1].map((i) => { const R = 150 - i * 30; return rosette(200, R, Math.round(R / (5 + i * 3)), R * (0.3 + i * 0.04)); }), []);
-  const reduce = useReducedMotion();
-  const t = useTime();
-  const rotA = useTransform(t, (v) => (reduce ? 0 : (v / 1000) * 5));
-  const rotB = useTransform(t, (v) => (reduce ? 0 : -(v / 1000) * 3.2));
-  const breathe = useTransform(t, (v) => (reduce ? 1 : 1 + Math.sin(v / 1400) * 0.025));
   return (
-    <div aria-hidden className={`pointer-events-none absolute ${className}`} style={{ width: size, height: size, ...style }}>
+    <>
+      <svg viewBox="0 0 400 400" width={size} height={size} className="absolute inset-0" style={{ opacity }}>
+        {outer.map((d, i) => <path key={i} d={d} fill="none" stroke={color} strokeWidth={0.55} />)}
+      </svg>
+      <svg viewBox="0 0 400 400" width={size} height={size} className="absolute inset-0" style={{ opacity: opacity * 0.7 }}>
+        {inner.map((d, i) => <path key={i} d={d} fill="none" stroke={color} strokeWidth={0.45} />)}
+      </svg>
+      {core > 0 && <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: size * core, height: size * core, background: "radial-gradient(circle at 50% 50%, #0B0516 55%, rgba(11,5,22,0) 72%)" }} />}
+    </>
+  );
+}
+
+function MeshLive({ size, opacity, color, core }: { size: number; opacity: number; color: string; core: number }) {
+  const outer = useMemo(() => [0, 1, 2].map((i) => { const R = 190 - i * 34; return rosette(200, R, Math.round(R / (6 + i * 2)), R * (0.24 + i * 0.03)); }), []);
+  const inner = useMemo(() => [0, 1].map((i) => { const R = 150 - i * 30; return rosette(200, R, Math.round(R / (5 + i * 3)), R * (0.3 + i * 0.04)); }), []);
+  const t = useTime();
+  const rotA = useTransform(t, (v) => (v / 1000) * 5);
+  const rotB = useTransform(t, (v) => -(v / 1000) * 3.2);
+  const breathe = useTransform(t, (v) => 1 + Math.sin(v / 1400) * 0.025);
+  return (
+    <>
       <motion.svg viewBox="0 0 400 400" width={size} height={size} className="absolute inset-0" style={{ rotate: rotA, scale: breathe, opacity }}>
         {outer.map((d, i) => <path key={i} d={d} fill="none" stroke={color} strokeWidth={0.55} />)}
       </motion.svg>
@@ -36,6 +52,25 @@ export function Mesh({ size = 320, opacity = 0.16, color = "#9945FF", core = 0.4
         {inner.map((d, i) => <path key={i} d={d} fill="none" stroke={color} strokeWidth={0.45} />)}
       </motion.svg>
       {core > 0 && <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: size * core, height: size * core, background: "radial-gradient(circle at 50% 50%, #0B0516 55%, rgba(11,5,22,0) 72%)" }} />}
+    </>
+  );
+}
+
+export function Mesh({ size = 320, opacity = 0.16, color = "#9945FF", core = 0.42, className = "", style }: { size?: number; opacity?: number; color?: string; core?: number; className?: string; style?: React.CSSProperties }) {
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: "80px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const live = visible && !reduce;
+  return (
+    <div ref={ref} aria-hidden className={`pointer-events-none absolute ${className}`} style={{ width: size, height: size, ...style }}>
+      {live ? <MeshLive size={size} opacity={opacity} color={color} core={core} /> : <MeshPaths size={size} opacity={opacity} color={color} core={core} />}
     </div>
   );
 }

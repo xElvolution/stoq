@@ -4,8 +4,8 @@ import Providers from "@/components/Providers";
 import { getSnapshotFast } from "@/lib/cache";
 import { getChainMarketsFast } from "@/lib/vault-cache";
 
-// Every page carries the last good market snapshot in its HTML, so numbers show on first paint.
-export const dynamic = "force-dynamic";
+// Refresh the snapshot periodically so first paint still has numbers, without rendering every request.
+export const revalidate = 30;
 
 // Self-hosted type (see globals.css). The latin files load first on every page.
 const FONTS = ["geist-variable", "bricolage-grotesque-latin-wdth-normal", "figtree-latin-wght-normal", "martian-mono-latin-wght-normal"];

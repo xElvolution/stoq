@@ -157,16 +157,38 @@ async function refresh() {
   await saveFile();
 }
 
+
+function downsample(closes: number[], max = 48): number[] {
+  if (closes.length <= max) return closes.map((x) => Math.round(x * 1e6) / 1e6);
+  const out: number[] = [];
+  for (let i = 0; i < max; i++) {
+    const j = Math.round((i * (closes.length - 1)) / (max - 1));
+    out.push(Math.round(closes[j] * 1e6) / 1e6);
+  }
+  return out;
+}
+
+function slimSparks(v: Record<string, Spark>) {
+  const out: Record<string, Spark> = {};
+  for (const [k, s] of Object.entries(v)) out[k] = { ...s, closes: downsample(s.closes) };
+  return out;
+}
+
+let memBody: { at: number; json: string; built: number } | null = null;
+
 export async function GET() {
   await loadFile();
   const stale = !cache || Date.now() - cache.at > 600_000;
   const listed = [...PERP_SPECS.map((s) => s.symbol), ...WATCH_ONLY.map((s) => s.symbol), ...CRYPTO.map((s) => s.symbol)];
   const missing = stale || !listed.every((s) => (cache?.v[s]?.closes.length ?? 0) >= 2);
   if (stale || missing) inflight ??= refresh().finally(() => { inflight = null; });
-  // first paint should already have CoinGecko's batch if the cache is cold
-  if (missing && inflight) await Promise.race([inflight, new Promise((r) => setTimeout(r, 4500))]);
-  return NextResponse.json(
-    { at: cache?.at ?? 0, source: cache?.source ?? "", sparks: cache?.v ?? {} },
-    { headers: { "Cache-Control": "private, no-store" } },
-  );
+  // Return what we have right away. Only wait briefly when the cache is completely empty.
+  if (!cache?.at && inflight) await Promise.race([inflight, new Promise((r) => setTimeout(r, 1500))]);
+  const at = cache?.at ?? 0;
+  if (!memBody || memBody.at !== at || Date.now() - memBody.built > 20_000) {
+    memBody = { at, built: Date.now(), json: JSON.stringify({ at, source: cache?.source ?? "", sparks: slimSparks(cache?.v ?? {}) }) };
+  }
+  return new NextResponse(memBody.json, {
+    headers: { "content-type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=20, s-maxage=20, stale-while-revalidate=120" },
+  });
 }
