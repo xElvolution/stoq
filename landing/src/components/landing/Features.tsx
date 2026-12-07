@@ -47,14 +47,14 @@ function SplitMark({ reduced = false }: { reduced?: boolean }) {
         </div>
       </div>
       <svg viewBox="0 0 216 18" width={216} height={18} className="pointer-events-none absolute left-1/2 top-[34px] h-[18px] w-[216px] -translate-x-1/2" aria-hidden>
-        <path d="M108 1 V6 C108 12 54 10 54 15" fill="none" stroke="rgba(181,124,255,0.55)" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M108 0 V6 Q108 8 105 8 H57 Q54 8 54 11 V15.5" fill="none" stroke="rgba(181,124,255,0.7)" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round">
           {!reduced && (
-            <animate attributeName="d" dur="2.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" values="M108 1 V6 C108 12 54 10 54 15;M108 1 V6 C108 12 48 10 48 15;M108 1 V6 C108 12 54 10 54 15" />
+            <animate attributeName="d" dur="2.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" values="M108 0 V6 Q108 8 105 8 H57 Q54 8 54 11 V15.5;M108 0 V6 Q108 8 105 8 H51 Q48 8 48 11 V15.5;M108 0 V6 Q108 8 105 8 H57 Q54 8 54 11 V15.5" />
           )}
         </path>
-        <path d="M108 6 C108 12 162 10 162 15" fill="none" stroke="rgba(181,124,255,0.55)" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M108 6 Q108 8 111 8 H159 Q162 8 162 11 V15.5" fill="none" stroke="rgba(181,124,255,0.7)" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round">
           {!reduced && (
-            <animate attributeName="d" dur="2.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" values="M108 6 C108 12 162 10 162 15;M108 6 C108 12 168 10 168 15;M108 6 C108 12 162 10 162 15" />
+            <animate attributeName="d" dur="2.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" values="M108 6 Q108 8 111 8 H159 Q162 8 162 11 V15.5;M108 6 Q108 8 111 8 H165 Q168 8 168 11 V15.5;M108 6 Q108 8 111 8 H159 Q162 8 162 11 V15.5" />
           )}
         </path>
       </svg>

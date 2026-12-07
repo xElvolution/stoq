@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { LANGS, langMeta, localeOf, t as translate, type Lang, type Theme } from "./messages";
+import { LANGS, langMeta, localeOf, type Lang, type Theme } from "./langs";
 
 export { LANGS, langMeta, localeOf };
 export type { Lang, Theme };
@@ -49,6 +49,35 @@ type Ctx = {
   setTheme: (t: Theme) => void;
 };
 
+type Dict = Record<string, Record<string, string>>;
+let dicts: { M: Dict; STUDIO: Dict } | null = null;
+let dictsPromise: Promise<void> | null = null;
+const dictListeners = new Set<() => void>();
+
+function loadDicts() {
+  if (dicts) return Promise.resolve();
+  if (!dictsPromise) {
+    dictsPromise = Promise.all([import("./messages"), import("./studio-messages")]).then(([m, s]) => {
+      dicts = { M: m.M, STUDIO: s.STUDIO };
+      dictListeners.forEach((fn) => fn());
+    });
+  }
+  return dictsPromise;
+}
+
+function translate(lang: Lang, key: string, vars?: Record<string, string | number>) {
+  if (lang === "en" || !dicts) {
+    let s = key;
+    if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+    return s;
+  }
+  const table = dicts.M[lang] ?? {};
+  const extra = dicts.STUDIO[lang] ?? {};
+  let s = table[key] ?? extra[key] ?? key;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+  return s;
+}
+
 const I18nCtx = createContext<Ctx | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -85,7 +114,17 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener("change", on);
   }, [theme]);
 
-  const setLang = useCallback((l: Lang) => { setLangState(l); applyLang(l); }, []);
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const on = () => bump((n) => n + 1);
+    dictListeners.add(on);
+    return () => { dictListeners.delete(on); };
+  }, []);
+  useEffect(() => {
+    if (lang !== "en") void loadDicts();
+  }, [lang]);
+
+  const setLang = useCallback((l: Lang) => { setLangState(l); applyLang(l); if (l !== "en") void loadDicts(); }, []);
   const setThemePref = useCallback((th: Theme) => { setThemeState(th); setMode(resolveTheme(th)); applyTheme(th); }, []);
   const t = useCallback((key: string, vars?: Record<string, string | number>) => translate(lang, key, vars), [lang]);
   const value = useMemo(() => ({ lang, theme, mode, t, setLang, setTheme: setThemePref }), [lang, theme, mode, t, setLang, setThemePref]);
