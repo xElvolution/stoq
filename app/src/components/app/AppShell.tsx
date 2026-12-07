@@ -174,7 +174,7 @@ function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+export default function AppShell({ children, seenOnboarding = false }: { children: React.ReactNode; seenOnboarding?: boolean }) {
   const { t } = useI18n();
   const path = usePathname();
   const [search, setSearch] = useState(false);
@@ -277,7 +277,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
 
-      <Onboarding />
+      <Onboarding seenOnboarding={seenOnboarding} />
       <ProfileSetup />
       <SearchSheet open={search} onClose={() => setSearch(false)} />
       <AccountSheet open={account} onClose={() => setAccount(false)} />

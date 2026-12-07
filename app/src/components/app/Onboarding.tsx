@@ -12,6 +12,23 @@ import { Mark } from "@/components/v3/Brand";
 import { StoqGlyph, StoqWordmark } from "@/components/brand/Stoq";
 
 const SESSION = "coupon.onboarded.session";
+const COOKIE = "stoq_onboarded";
+
+function readOnboardedCookie() {
+  try {
+    return document.cookie.split(";").some((p) => p.trim() === COOKIE + "=1");
+  } catch {
+    return false;
+  }
+}
+
+function markOnboarded() {
+  try { sessionStorage.setItem(SESSION, "1"); } catch { /* storage blocked */ }
+  try {
+    const secure = typeof location !== "undefined" && location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = COOKIE + "=1; path=/; SameSite=Lax" + secure;
+  } catch { /* cookies blocked */ }
+}
 
 const COPY = [
   { chip: null as null | { icon: "convert" | "calendar" | "perps"; label: string }, h: ["Stocks and crypto,", "in one place."], p: "Hold Apple, the S&P 500 or SOL side by side. One USDC balance pays for all of it." },
@@ -202,8 +219,9 @@ function DesktopOb({ n, go, next, done, login, dir }: { n: number; go: (k: numbe
 }
 
 /** Three plain screens shown once before first entry. Swipe, tap Continue, or skip with Log in. */
-export default function Onboarding() {
-  const [open, setOpen] = useState(false);
+export default function Onboarding({ seenOnboarding = false }: { seenOnboarding?: boolean }) {
+  // First paint: open when the server saw no cookie, so the app shell never flashes underneath.
+  const [open, setOpen] = useState(!seenOnboarding);
   const [n, setN] = useState(0);
   const dir = useRef(1);
   const { setVisible } = useWalletModal();
@@ -213,21 +231,29 @@ export default function Onboarding() {
   useEffect(() => { if (privyReady) return; const t = setTimeout(() => setGaveUp(true), 6000); return () => clearTimeout(t); }, [privyReady]);
   const authReady = privyReady || gaveUp;
   // signed-out visitors see it once per visit; signed-in accounts never do. ?onboarding=1 always opens it.
+  // Do not wait for auth to SHOW the overlay; only hide it once we know the visitor is signed in or already finished.
   useEffect(() => {
-    if (!authReady) return;
     if (new URLSearchParams(location.search).get("onboarding") === "1") { setOpen(true); return; }
-    if (authed) { setOpen(false); return; }
-    try { setOpen(sessionStorage.getItem(SESSION) !== "1"); } catch { setOpen(true); }
+    try {
+      if (sessionStorage.getItem(SESSION) === "1" || readOnboardedCookie()) {
+        markOnboarded();
+        setOpen(false);
+        return;
+      }
+    } catch { /* storage blocked */ }
+    if (!authReady) return;
+    if (authed) { markOnboarded(); setOpen(false); return; }
+    setOpen(true);
   }, [authReady, authed]);
-  const done = () => { try { sessionStorage.setItem(SESSION, "1"); } catch { /* storage blocked */ } setOpen(false); };
+  const done = () => { markOnboarded(); setOpen(false); };
   const go = (k: number) => { dir.current = k >= n ? 1 : -1; setN(Math.max(0, Math.min(2, k))); };
   const next = () => (n < 2 ? go(n + 1) : done());
   const c = COPY[n];
   const desktop = useDesktop();
   return (
-    <AnimatePresence>
+    <AnimatePresence initial={false}>
       {open && (
-        <motion.div key="ob" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, filter: "blur(8px)" }} transition={{ duration: 0.35 }} className="ob-wrap fixed inset-0 z-[200] flex justify-center">
+        <motion.div key="ob" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, filter: "blur(8px)" }} transition={{ duration: 0.35 }} className="ob-wrap fixed inset-0 z-[200] flex justify-center">
           {desktop ? <DesktopOb n={n} go={go} next={next} done={done} login={() => { done(); setVisible(true); }} dir={dir.current} /> : (
           <div className="relative flex h-full w-full max-w-[440px] flex-col overflow-hidden bg-bg pt-[max(env(safe-area-inset-top),14px)]">
             <div className="relative flex-1 overflow-hidden">
