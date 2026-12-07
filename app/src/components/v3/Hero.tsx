@@ -89,7 +89,7 @@ export function HeroTicket({ ready = true, total, openPnl, projected, claimable,
                     </div>
                   </Link>
                 )}
-                <button onClick={() => setVisible(true)} className="mt-4 inline-flex h-[50px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-lime px-8 text-[15.5px] font-semibold text-[#ffffff]">{t("Connect wallet")}</button>
+                <button onClick={() => setVisible(true)} className="mt-4 inline-flex h-[50px] shrink-0 self-center items-center justify-center whitespace-nowrap rounded-full bg-lime px-8 text-[15.5px] font-semibold text-[#ffffff]">{t("Connect wallet")}</button>
                 </>
               )}
               
@@ -111,7 +111,7 @@ export function HeroTicket({ ready = true, total, openPnl, projected, claimable,
                     <span className="text-[14px] font-semibold text-ink">{next.a.ticker}</span>
                     {next.next.kind === "estimated" && <span className="rounded-full bg-white/[0.07] px-1.5 py-0.5 text-[9px] font-bold text-dim">{t("Est.")}</span>}
                   </div>
-                  <div className="display tab-num text-[26px] leading-none text-ink md:text-[30px]">{untilText(next.next.at, now, lang)}</div>
+                  <div className="display tab-num text-[26px] leading-none text-ink md:text-[30px]">{now ? untilText(next.next.at, now, lang) : "—"}</div>
                 </Link>
               ) : <div className="mt-2 h-8 w-32 animate-pulse rounded-xl bg-white/[0.04]" />}
               {w.connected && ready && (
