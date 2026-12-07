@@ -7,11 +7,11 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { useUniverse } from "@/components/ui/useUniverse";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
-import { RollNum } from "@/components/studio/quiet/kit";
+import { RollNum } from "@/components/ui/RollNum";
 import { NetGrid } from "@/components/ui/NetGrid";
 import { Mark } from "@/components/v3/Brand";
 import { StoqGlyph, StoqWordmark } from "@/components/brand/Stoq";
-import { fmtPrice } from "@/components/ui/MarketList";
+import { fmtPrice } from "@/lib/fmt-price";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 

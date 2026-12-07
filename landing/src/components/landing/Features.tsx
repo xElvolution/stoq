@@ -5,11 +5,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { useUniverse } from "@/components/ui/useUniverse";
-import { Logo } from "@/components/perps/parts";
-import { fmtPrice } from "@/components/ui/MarketList";
+import { Logo } from "@/components/ui/TokenLogo";
+import { fmtPrice } from "@/lib/fmt-price";
 import { LEGAL } from "@/lib/legal";
 import { HeroCard } from "@/components/ui/HeroCard";
-import { RollNum } from "@/components/studio/quiet/kit";
+import { RollNum } from "@/components/ui/RollNum";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { useSparks } from "@/components/ui/kit";
 
@@ -46,8 +46,17 @@ function SplitMark({ reduced = false }: { reduced?: boolean }) {
           <span className="text-[11px] font-semibold text-white">SPY</span>
         </div>
       </div>
-      <svg viewBox="0 0 240 36" className="absolute left-0 top-[30px] h-[36px] w-full" aria-hidden>
-        <path d="M120 4 V12 M120 12 C120 22 64 16 64 34 M120 12 C120 22 176 16 176 34" fill="none" stroke="rgba(181,124,255,0.55)" strokeWidth="1.4" strokeDasharray="3 3" />
+      <svg viewBox="0 0 216 18" width={216} height={18} className="pointer-events-none absolute left-1/2 top-[34px] h-[18px] w-[216px] -translate-x-1/2" aria-hidden>
+        <path d="M108 1 V6 C108 12 54 10 54 15" fill="none" stroke="rgba(181,124,255,0.55)" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+          {!reduced && (
+            <animate attributeName="d" dur="2.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" values="M108 1 V6 C108 12 54 10 54 15;M108 1 V6 C108 12 48 10 48 15;M108 1 V6 C108 12 54 10 54 15" />
+          )}
+        </path>
+        <path d="M108 6 C108 12 162 10 162 15" fill="none" stroke="rgba(181,124,255,0.55)" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+          {!reduced && (
+            <animate attributeName="d" dur="2.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" values="M108 6 C108 12 162 10 162 15;M108 6 C108 12 168 10 168 15;M108 6 C108 12 162 10 162 15" />
+          )}
+        </path>
       </svg>
       <div className="absolute bottom-0 left-0 right-0 flex items-end justify-center gap-0">
         <div
@@ -396,38 +405,4 @@ export function SiteFooterLinks() {
   );
 }
 
-export function CookieBanner() {
-  const [show, setShow] = useState(false);
-  useEffect(() => { setShow(!localStorage.getItem("coupon.cookie")); }, []);
-  const choose = (v: string) => {
-    localStorage.setItem("coupon.cookie", v);
-    setShow(false);
-  };
-  return (
-    <AnimatePresence>
-      {show && (
-        <motion.div
-          key="cookie-banner"
-          role="dialog"
-          aria-label="Cookie preferences"
-          initial={{ y: 40, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 32, opacity: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
-          transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.9, delay: 0.25 }}
-          className="on-dark fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-[560px] rounded-[28px] p-5"
-          style={{ background: "#110a26", border: "1px solid rgba(255,255,255,0.10)", boxShadow: "0 30px 80px -20px rgba(0,0,0,0.8)" }}
-        >
-          <div className="text-[16px] font-semibold tracking-[-0.02em]" style={{ color: "rgba(255,255,255,0.92)" }}>We use a few cookies</div>
-          <p className="mt-1.5 text-[14px] leading-5" style={{ color: "rgba(255,255,255,0.72)" }}>
-            Essential ones keep you signed in. Optional ones remember your choices. No ads.{" "}
-            <Link href="/legal/cookies" className="font-semibold underline underline-offset-2" style={{ color: "#b57cff", textDecorationColor: "#9945ff" }}>Learn more</Link>
-          </p>
-          <div className="mt-4 flex gap-2.5">
-            <button type="button" onClick={() => choose("essential")} className="h-12 flex-1 rounded-full text-[14px] font-semibold" style={{ background: "#ffffff", color: "#110a26" }}>Essential only</button>
-            <button type="button" onClick={() => choose("all")} className="h-12 flex-1 rounded-full text-[14px] font-semibold" style={{ background: "#9945ff", color: "#ffffff" }}>Accept all</button>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
+export { CookieBanner } from "./CookieBanner";

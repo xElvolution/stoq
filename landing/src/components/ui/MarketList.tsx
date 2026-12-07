@@ -9,11 +9,8 @@ import { EmptyArt } from "./EmptyArt";
 import type { ReactNode } from "react";
 import type { Asset } from "./useUniverse";
 
-export const fmtPrice = (n: number | null) => {
-  if (n == null) return "";
-  if (n > 0 && n < 0.01) return `$${n.toLocaleString("en-US", { minimumSignificantDigits: 3, maximumSignificantDigits: 3, maximumFractionDigits: 10 })}`;
-  return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 10 ? 4 : 2 })}`;
-};
+import { fmtPrice } from "@/lib/fmt-price";
+export { fmtPrice };
 export const fmtPct = (n: number | null) => signedPct(n);
 
 export function PctPill({ v, solid = false }: { v: number | null; solid?: boolean }) {
