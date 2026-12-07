@@ -12,7 +12,6 @@ import { HeroCard } from "@/components/ui/HeroCard";
 import { RollNum } from "@/components/studio/quiet/kit";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { useSparks } from "@/components/ui/kit";
-import { MeshMark } from "@/components/ui/NetGrid";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 const rise = { initial: { opacity: 0, y: 20 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "0px 0px -10% 0px" }, transition: { duration: 0.5, ease } };
@@ -36,6 +35,52 @@ function MiniRow({ sym, name, price, ch, onClick, active }: { sym: string; name:
 }
 
 const PILLARS = ["stocks", "crypto", "perps", "split", "income", "predict"] as const;
+
+/** Compact graphic of one stock splitting into a price share and a perforated dividend coupon. */
+function SplitMark({ reduced = false }: { reduced?: boolean }) {
+  return (
+    <div className="relative mt-3 h-[92px] w-full" aria-hidden>
+      <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2">
+        <div className="flex h-[34px] items-center gap-1.5 rounded-full bg-white/12 px-2.5 ring-1 ring-white/15">
+          <span className="grid h-5 w-5 place-items-center rounded-full bg-[#9945ff] text-[8px] font-bold text-white">SPY</span>
+          <span className="text-[11px] font-semibold text-white">SPY</span>
+        </div>
+      </div>
+      <svg viewBox="0 0 240 36" className="absolute left-0 top-[30px] h-[36px] w-full" aria-hidden>
+        <path d="M120 4 V12 M120 12 C120 22 64 16 64 34 M120 12 C120 22 176 16 176 34" fill="none" stroke="rgba(181,124,255,0.55)" strokeWidth="1.4" strokeDasharray="3 3" />
+      </svg>
+      <div className="absolute bottom-0 left-0 right-0 flex items-end justify-center gap-0">
+        <div
+          className="flex h-[40px] w-[108px] items-center rounded-l-[12px] bg-white/10 px-3 ring-1 ring-white/12"
+          style={{ animation: reduced ? undefined : "stoq-split-left 2.8s ease-in-out infinite" }}
+        >
+          <div>
+            <div className="text-[12px] font-semibold leading-none text-white">Price</div>
+            <div className="mt-0.5 text-[10px] text-white/55">The share</div>
+          </div>
+        </div>
+        <div
+          className="relative flex h-[40px] w-[108px] items-center rounded-r-[12px] bg-[#9945ff] pl-3.5 pr-3"
+          style={{ animation: reduced ? undefined : "stoq-split-right 2.8s ease-in-out infinite" }}
+        >
+          <span aria-hidden className="absolute -left-[5px] top-0 h-full w-[10px]" style={{ background: "radial-gradient(circle at 0 6px, transparent 4px, #9945ff 4.5px)", backgroundSize: "10px 12px" }} />
+          <div>
+            <div className="text-[12px] font-semibold leading-none text-white">Coupon</div>
+            <div className="mt-0.5 text-[10px] text-white/75">The income</div>
+          </div>
+        </div>
+      </div>
+      <style>{`
+        @keyframes stoq-split-left { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-6px); } }
+        @keyframes stoq-split-right { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+        @media (prefers-reduced-motion: reduce) {
+          .relative.mt-3 [style*="stoq-split"] { animation: none !important; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
 
 export function FeatureGrid() {
   const { assets } = useUniverse();
@@ -127,7 +172,7 @@ export function FeatureGrid() {
         </PillCard>
         <PillCard>
           <div className="text-[13px] font-medium text-white/60">Split</div>
-          <div className="mt-3 flex justify-start"><MeshMark size={72} opacity={0.55} color="#b57cff" /></div>
+          <SplitMark reduced={reduced} />
           <p className="mt-3 text-[15px] font-semibold leading-snug text-white">Split a stock into a price share and a dividend coupon, or put them back together any time.</p>
           <div className="mt-auto"><CardAction href="https://app.stoq.finance/app/split">Split a stock</CardAction></div>
         </PillCard>
