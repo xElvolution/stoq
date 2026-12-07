@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+/* Stoq type: Bricolage Grotesque for display, Figtree for text, Martian Mono for labels. Self-hosted, OFL (public/fonts/OFL.txt). */
+@font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-display: swap; font-weight: 200 800; font-stretch: 75% 100%; src: url("/fonts/bricolage-grotesque-latin-ext-wdth-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-display: swap; font-weight: 200 800; font-stretch: 75% 100%; src: url("/fonts/bricolage-grotesque-latin-wdth-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Figtree"; font-style: normal; font-display: swap; font-weight: 300 900; src: url("/fonts/figtree-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Figtree"; font-style: normal; font-display: swap; font-weight: 300 900; src: url("/fonts/figtree-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Martian Mono"; font-style: normal; font-display: swap; font-weight: 100 800; src: url("/fonts/martian-mono-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, monospace;
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-dim: var(--dim);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-accent: #9945ff;
+  --color-accent-ink: var(--accent-ink);
+}
+
+/* Dark is near black, light is white. Purple only marks the q, the live dot, focus and a few small accents. */
+:root {
+  color-scheme: dark;
+  --bg: #07060a; --bg-2: #0f0d14; --bg-3: #16131d;
+  --ink: #f4f0fb; --ink-2: rgba(244,240,251,0.74); --dim: #9e96ad;
+  --line: rgba(244,240,251,0.09); --line-2: rgba(244,240,251,0.16);
+  --accent-ink: #bf9bff; --err: #ff8a91;
+  --pill-bg: #f4f0fb; --pill-ink: #07060a;
+  --field: rgba(244,240,251,0.05); --field-line: rgba(244,240,251,0.14);
+  --mesh: #9945ff; --mesh-o: 0.26;
+}
+html.light {
+  color-scheme: light;
+  --bg: #ffffff; --bg-2: #f6f5f8; --bg-3: #eeecf2;
+  --ink: #0e0b16; --ink-2: rgba(14,11,22,0.72); --dim: #5f5871;
+  --line: rgba(14,11,22,0.09); --line-2: rgba(14,11,22,0.16);
+  --accent-ink: #6a2fd4; --err: #c4232d;
+  --pill-bg: #0e0b16; --pill-ink: #ffffff;
+  --field: #f6f5f8; --field-line: rgba(14,11,22,0.12);
+  --mesh: #9945ff; --mesh-o: 0.2;
+}
+
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: clip; }
+::selection { background: #9945ff; color: #fff; }
+:focus-visible { outline: 2px solid #9945ff; outline-offset: 3px; border-radius: 10px; }
+
+.display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.045em; text-wrap: balance; }
+.mono { font-family: var(--font-mono); font-weight: 500; letter-spacing: -0.01em; }
+.eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.tnum { font-variant-numeric: tabular-nums; }
+
+.pill { background: var(--pill-bg); color: var(--pill-ink); transition: transform .2s cubic-bezier(.2,.8,.2,1), opacity .2s, background-color .2s; }
+.pill:hover { opacity: .92; }
+.pill:active { transform: scale(.98); }
+.ghost { border: 1px solid var(--line-2); color: var(--ink); transition: background-color .2s, border-color .2s; }
+.ghost:hover { background: var(--field); border-color: var(--dim); }
+
+.field { background: var(--field); border: 1px solid var(--field-line); color: var(--ink); transition: border-color .2s, box-shadow .2s, background-color .2s; }
+.field::placeholder { color: var(--dim); opacity: 1; }
+.field:focus { outline: none; border-color: #9945ff; box-shadow: 0 0 0 4px rgba(153,69,255,0.16); }
+.field[aria-invalid="true"] { border-color: var(--err); }
+.join-shell { background: var(--field); border: 1px solid var(--field-line); transition: border-color .2s, box-shadow .2s; }
+.join-shell:focus-within { border-color: #9945ff; box-shadow: 0 0 0 4px rgba(153,69,255,0.16); }
+.join-shell[data-invalid="true"] { border-color: var(--err); }
+.join-shell input { background: transparent; color: var(--ink); }
+.join-shell input::placeholder { color: var(--dim); opacity: 1; }
+.join-shell input:focus { outline: none; }
+.join-shell input:-webkit-autofill { -webkit-text-fill-color: var(--ink); -webkit-box-shadow: 0 0 0 40px var(--bg-2) inset; caret-color: var(--ink); }
+
+.live-dot { width: 7px; height: 7px; border-radius: 99px; background: #9945ff; box-shadow: 0 0 0 0 rgba(153,69,255,.5); animation: live 2.4s ease-out infinite; }
+@keyframes live { 0% { box-shadow: 0 0 0 0 rgba(153,69,255,.45); } 70%, 100% { box-shadow: 0 0 0 7px rgba(153,69,255,0); } }
+
+.hdr { transition: background-color .4s, box-shadow .4s, backdrop-filter .4s; }
+.hdr.solid { background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3); box-shadow: 0 1px 0 var(--line); }
+.icon-btn { width: 40px; height: 40px; border-radius: 99px; display: grid; place-items: center; color: var(--ink); border: 1px solid var(--line-2); transition: background-color .2s; }
+.icon-btn:hover { background: var(--field); }
+
+/* the dot field behind the hero */
+.dots { background-image: radial-gradient(var(--ink) .7px, transparent .8px); background-size: 14px 14px; opacity: .07; mask-image: radial-gradient(ellipse 70% 60% at 50% 42%, #000 20%, transparent 72%); -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 42%, #000 20%, transparent 72%); }
+html.light .dots { opacity: .09; }
+.hero-fade { background: linear-gradient(to bottom, transparent 55%, var(--bg) 100%); }
+
+/* Stoq receipt: paper in dark mode, charcoal in light mode, so it always reads as the one object on the page */
+.receipt { --r-bg: #f4f0fb; --r-ink: #0e0b16; --r-dim: #5a536b; --r-line: rgba(14,11,22,0.16); --r-field: #ffffff; --r-pill: #0e0b16; --r-pill-ink: #ffffff; --r-accent: #6a2fd4;
+  background: var(--r-bg); color: var(--r-ink); box-shadow: 0 40px 80px -36px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.06); }
+html.light .receipt { --r-bg: #0e0b16; --r-ink: #f4f0fb; --r-dim: #a69fb4; --r-line: rgba(244,240,251,0.18); --r-field: rgba(244,240,251,0.07); --r-pill: #f4f0fb; --r-pill-ink: #0e0b16; --r-accent: #c4a3ff;
+  box-shadow: 0 40px 80px -40px rgba(14,11,22,.55); }
+.receipt .r-dim { color: var(--r-dim); }
+.receipt .r-accent { color: var(--r-accent); }
+.receipt .r-rule { border-top: 1.5px dashed var(--r-line); }
+.receipt .r-field { background: var(--r-field); border: 1px solid var(--r-line); }
+.receipt .r-pill { background: var(--r-pill); color: var(--r-pill-ink); transition: opacity .2s, transform .2s; }
+.receipt .r-pill:hover { opacity: .9; } .receipt .r-pill:active { transform: scale(.98); }
+.receipt .r-ghost { border: 1px solid var(--r-line); color: var(--r-ink); transition: background-color .2s; }
+.receipt .r-ghost:hover { background: var(--r-field); }
+.receipt .r-link { color: var(--r-dim); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--r-line); }
+.receipt .r-link:hover { color: var(--r-ink); }
+/* notches on the receipt's tear line */
+.notch { position: absolute; width: 22px; height: 22px; border-radius: 99px; background: var(--bg); top: -11px; }
+
+.row-link { transition: color .25s; }
+.feat-row:hover .feat-idx { color: var(--accent-ink); }
+.feat-row:hover .feat-title { transform: translateX(4px); }
+.feat-title { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+
+/* the live price strip */
+.marquee { mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.marquee-track { animation: marquee var(--dur, 60s) linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+.giant { font-family: var(--font-display); font-weight: 800; font-size: min(27vw, 19rem); line-height: .8; letter-spacing: -0.075em; white-space: nowrap; padding-right: .06em; }
+
+.faq-a { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s cubic-bezier(.2,.8,.2,1); }
+.faq-a[data-open="true"] { grid-template-rows: 1fr; }
+.faq-plus { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+[data-open="true"] .faq-plus { transform: rotate(45deg); }
+
+.link { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  .marquee-track { animation: none; }
+}
+
+.phone-light { display: none; }
+html.light .phone-light { display: block; }
+html.light .phone-dark { display: none; }

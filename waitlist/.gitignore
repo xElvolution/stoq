@@ -1,0 +1,21 @@
+# dependencies and build
+node_modules
+.next
+.next-*/
+*.tsbuildinfo
+next-env.d.ts
+
+# env and secrets
+.env
+.env.*
+!.env.example
+
+# signup databases
+*.db
+*.db-shm
+*.db-wal
+
+# qa shots and local server state
+qa/shots/
+qa/server.pid
+qa/server.log

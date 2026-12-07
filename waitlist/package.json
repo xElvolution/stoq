@@ -1,0 +1,30 @@
+{
+  "name": "stoq-waitlist",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stoq Finance early access list",
+  "scripts": {
+    "dev": "next dev --port 3571",
+    "build": "next build",
+    "start": "next start --port 3571",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "framer-motion": "13.4.1",
+    "next": "16.3.6",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4",
+    "@types/node": "22",
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "tailwindcss": "4",
+    "typescript": "5"
+  }
+}

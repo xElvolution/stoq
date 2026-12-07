@@ -60,4 +60,12 @@ Android and iOS builds go through EAS, for example `eas build --platform android
 
 ## Waitlist
 
-The waitlist site lives in `waitlist/`.
+```bash
+cd waitlist
+bun install
+cp .env.example .env.local
+# set WAITLIST_ADMIN_TOKEN and WAITLIST_IP_SALT
+bun dev
+```
+
+The site starts at http://localhost:3571.
