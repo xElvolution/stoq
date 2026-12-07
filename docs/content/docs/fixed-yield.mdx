@@ -1,0 +1,86 @@
+---
+title: Fixed yield
+description: Price a dividend coupon by the time to its payout. Buy at a discount to lock a yield, or sell early for cash.
+---
+
+<Status items={['Rate-anchored curve', '0.30% fee', 'Seven coupon pools on devnet']} />
+
+## The idea
+
+A coupon collects the dividends of one xStock until its maturity. Its fair value today is the payouts it still expects to collect, **discounted for the wait**:
+
+<Formula note="face is the expected USDC per coupon still to be paid before maturity, t is the years to the value weighted payout date, and r is the yield the market asks.">price = face / (1 + r)^t</Formula>
+
+The further out the payout, the cheaper the coupon. As the date nears, the price rises toward `face`, the way a bond converges to par.
+
+The plain constant product coupon pool has no notion of time: a coupon 300 days from its payout and one 3 days away trade on the same curve. Fixed yield adds a second market that prices time.
+
+## Implied yield
+
+The pool quotes a price, and the yield is read back from it:
+
+<Formula>implied yield = (face / price)^(1/t) − 1</Formula>
+
+- **Buy** a coupon to lock that yield, if the dividends are paid as projected.
+- **Sell early** to cash the payouts out now at that discount.
+
+Implied yield is always derived from a trading price, never a guess.
+
+## The curve
+
+Each coupon has one time-to-payout pool holding coupons and USDC. It uses the **rate-anchored logit curve** used by Notional and Pendle, in 1e18 fixed point (exp and ln are implemented in integer math for Solana):
+
+<Formula>{`p = pt / (pt + usdc)         with pt = coupons × face
+scalar = scalarRoot × YEAR / t
+exchangeRate(p) = ln(p / (1 − p)) / scalar + anchor
+trade price = face / exchangeRate`}</Formula>
+
+The `anchor` is solved on every trade so the rate at the current proportion equals the stored implied rate. That keeps the rate continuous over time, so prices **drift toward face without trades**, while trades move the rate. After each trade the program stores `ln(exchangeRate) × YEAR / t`.
+
+Guards: the proportion stays at or below 0.96, and the exchange rate is never below 1, so a coupon is never priced above face. The **0.30% fee** stays in the pool.
+
+## Worked example
+
+Face 0.78 USDC per coupon, implied yield 8%, scalar root 20, pool seeded with 1,000 coupons and 700 USDC. Selling one coupon at different distances from payout, after the fee, against the closed form `0.78 / 1.08^(t/365) × 0.997`:
+
+| Days to payout | Sell 1 coupon | Closed form |
+|---|---|---|
+| 270 | 0.734569 | 0.734624 |
+| 150 | 0.753416 | 0.753449 |
+| 90 | 0.763022 | 0.763042 |
+| 30 | 0.772748 | 0.772756 |
+| 7 | 0.776511 | 0.776513 |
+| 1 | 0.777495 | 0.777496 |
+
+Flow moves the rate. Selling 50 coupons paid 37.5930 USDC and moved the implied yield from 8.000% to 8.545%. Buying 10 coupons 30 days later cost 7.6180 USDC and moved it to 8.434%.
+
+## Where the payouts come from
+
+Expected payouts are **projected from each stock's own dividend history**: cadence and size, up to the coupon's maturity. A scheduled payout is marked scheduled, the rest estimated. The value weighted payout date is:
+
+<Formula>payoutTs = Σ (payout × date) / face</Formula>
+
+A keeper posts the terms (`face`, `payoutTs`, `nextTs`) on chain and keeps refreshing them as dates pass. Companies can change or skip dividends, so the projection can be wrong.
+
+### Keeper limits
+
+The keeper cannot move the terms freely. The program enforces:
+
+- Updates at least **6 hours** apart.
+- `face` changes by at most **±5%** per update, or down to −60% only once a payout date has passed.
+- The payout date moves at most **30 days**, and the next payout is never earlier.
+- The implied rate stays continuous across an update.
+
+When the payout date passes, `claim_income` (callable by anyone) claims the dividends the pool's coupons earned. Liquidity providers receive them pro rata on remove.
+
+## In the app
+
+The Coupons screen lists every coupon with its price, "Pays in N days" and implied yield. A coupon page shows the convergence chart, the payout schedule, **Buy** (lock yield), **Sell early** (cash out at a discount), add and remove liquidity, and activity. "Pays in N days, implied yield Y%" also shows on the coupon pool rows, the trade desk, the asset page, the split page and your portfolio.
+
+## Which stocks
+
+Seven fixed yield pools exist on devnet, seeded at an 8% discount rate: SPYx, MSFTx, QQQx, AAPLx, METAx, GOOGLx and NVDAx. TSLAx and AMZNx have no dividend projected before maturity, so they have no pool.
+
+<Callout type="warn">
+A devnet check found a coupon pool trading at about $0.97 against $0.63 of projected payouts, an implied yield of about −63% over 160 days. That gap is exactly why a time-aware market exists. Yields only lock if the dividend is actually paid.
+</Callout>

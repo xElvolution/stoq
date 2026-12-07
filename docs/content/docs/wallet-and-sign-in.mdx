@@ -1,0 +1,57 @@
+---
+title: Wallet and sign-in
+description: How you sign in to Stoq with Privy, what wallet you end up with, and how signing works.
+---
+
+<Status items={['Powered by Privy', 'Solana only', 'Embedded or external wallet']} />
+
+Stoq uses [Privy](https://privy.io) for sign-in. One Privy module in the app owns the wallet. Every other screen reads the same wallet interface, so the experience is identical whichever way you sign in.
+
+## Ways to sign in
+
+Google comes first because an embedded Solana wallet is created for it, so a Google account alone is enough to start. The order shown in the sign-in window is:
+
+| Position | Methods |
+|---|---|
+| Primary | Google, email, X, Phantom |
+| Under "more" | Solflare, Backpack, and any other Solana wallet the browser detects |
+
+The window is titled "Connect to Stoq", uses the dark theme, and takes its accent color from the Stoq purple `#9945ff`. The wallet chain is Solana only.
+
+## Embedded and external wallets
+
+<Tabs items={['Email, Google or X', 'Phantom, Solflare, Backpack']}>
+<Tab value="Email, Google or X">
+
+Privy creates an **embedded Solana wallet** for you the first time you sign in, for users who do not already have one. If you dismiss the creation prompt, the app offers it again while you stay signed in without a wallet.
+
+You can **export** the embedded wallet's key from Settings at any time, so you are never locked in.
+
+</Tab>
+<Tab value="Phantom, Solflare, Backpack">
+
+Your own wallet signs every transaction. Stoq does not hold keys. You can link several external wallets to one account and unlink them later. The embedded wallet, if you have one, is kept separate in the list.
+
+</Tab>
+</Tabs>
+
+## Linking and unlinking
+
+Settings lists how you log in and which methods can be linked or removed: Google, X, email and wallets. Each can be linked or unlinked through Privy. The last remaining sign-in method cannot be removed, so you cannot lock yourself out.
+
+## Signing
+
+All transactions are built in the app and signed by your wallet:
+
+- Devnet programs sign on the app's cluster (Solana devnet today).
+- Mainnet swaps (spot buys and Pre-IPO) sign with the `solana:mainnet` chain tag. The app keeps both chains configured, so one wallet can sign for either.
+
+The app shows a receipt after each action, with the amounts and a link to the transaction on Solscan.
+
+## Read only mode
+
+The app needs a Privy app ID (`NEXT_PUBLIC_PRIVY_APP_ID`) to offer sign-in. Without one, it still builds and runs read only: you can browse markets, pools and loans, but no action button signs.
+
+## Fees and gas
+
+Transactions pay network fees in SOL. On devnet that is free test SOL. See [Getting started](/docs/) for the faucet link.

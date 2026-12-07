@@ -1,0 +1,130 @@
+---
+title: Coupons and splits
+description: Split an xStock into a share and a dividend coupon, trade each side, and claim dividends. Includes Coupon Strips and Strategy Blocks.
+---
+
+<Status items={['Vault program on devnet', 'Pools with a 0.30% fee', 'Claims paid in xStock']} />
+
+## The idea
+
+A tokenized stock (an **xStock**, for example SPYx) grows a Token-2022 **multiplier** whenever the real stock pays a dividend. Stoq's vault splits one xStock into two tokens:
+
+| Token | Name | What it holds |
+|---|---|---|
+| `p` | **Share** | Keeps the base units. At maturity it redeems for the same number of base units. |
+| `d` | **Dividend coupon** | Collects every multiplier bump, meaning every dividend, until maturity. |
+
+You can sell the coupon today for cash, or buy coupons from others to get dividend exposure below fair value. You can put a share and a coupon back together at any time.
+
+## Split
+
+You deposit `x` into the vault and receive `p` and `d` in equal amounts:
+
+<Formula note="x_raw is what you deposit in base units, m is the xStock's current multiplier and m_base is the multiplier recorded when the market opened.">minted = x_raw × m / m_base</Formula>
+
+The split screen shows what you deposit, the multiplier it records, and exactly how many `p` and `d` you receive before you sign. **Recombine** works in the other direction: it burns equal amounts of `p` and `d` and returns the xStock at `m_base / m`.
+
+## Fair value
+
+The reference price for a coupon is:
+
+<Formula>coupon fair value = xStock price × trailing 12 month multiplier growth</Formula>
+
+Pools open at a discount to this value (seeded at 0.935 × fair), and the live pool price then moves with trading. The share pool opens at fair value: base units × xStock price, minus the coupon's fair value.
+
+## Trade
+
+Coupons and shares each trade against USDC in an on-chain constant product pool with a **0.30% fee** that stays in the pool for liquidity providers (see [Pools](/docs/pools)). The trade desk has a slippage tolerance of 0.5%, 1% or 2% (1% by default). If the pool moves past it before your transaction lands, the transaction fails and nothing moves. Spot swaps of the underlying xStock go through Jupiter on mainnet, and the desk shows which route a trade will use.
+
+For fixed yield trading, where coupons are priced by time to payout, see [Fixed yield](/docs/fixed-yield).
+
+## Claim dividends
+
+When the real multiplier rises, the daily keeper mirrors it onto the devnet xStock mint. A coupon holder can then claim:
+
+<Formula note="Claims are paid in xStock, are capped at the vault balance minus the share liability, and the snapshot resets on every claim.">claim = owed + d × (1/snapshot − 1/m) × m_base</Formula>
+
+The cap means share holders are always fully covered, even in the worst case.
+
+### The transfer hook
+
+Every `d` mint is a Token-2022 token whose **transfer hook** is the vault itself. On any transfer, from a wallet or a pool, the hook:
+
+1. Books the sender account's income up to now into `owed`.
+2. Settles the receiver account the same way.
+3. Opens a position for the receiver, if it has none, with the current multiplier as its snapshot. The rent is paid by a payer account owned by the vault.
+
+The result is fair accrual: a holder earns only the bumps that happen while it holds the coupon, from the moment the coupons arrive. A buyer cannot claim a bump that landed before they held the coupon.
+
+<Callout type="info" title="Positions follow token accounts">
+Positions are keyed by the coupon token account, not by the owner, because the hook only sees token accounts. If you own several coupon accounts, the app sums them and its claim button claims every account with income, each one exactly. The hook only runs inside a real transfer, and the `d` mints have no hook authority, so nobody can repoint it.
+</Callout>
+
+## Maturity
+
+Each market has a maturity. After maturity:
+
+- The multiplier used for claims **freezes** at its first read.
+- Splits stop.
+- The final coupon claim pays up to maturity.
+- The share `p` redeems for its base units.
+
+Recombining `p` and `d` into the xStock is available at any time before and after.
+
+## Which stocks have coupons
+
+| Has a coupon pool | Share pool only |
+|---|---|
+| SPYx, MSFTx, QQQx, AAPLx, METAx, GOOGLx, NVDAx | TSLAx, AMZNx (no dividend in the last 12 months) |
+
+## Coupon Strips
+
+Coupon Strips lists every split-off dividend coupon, sorted by payout date, with the live pool price where a pool exists. Each row shows the payout date, the yield, the price and whether it is a pool price or a fair price. Tap a row to buy that coupon.
+
+<Callout type="warn" title="Know the risk">
+A coupon pays only if the company pays its dividend. If it does not, the coupon expires at zero. Pool prices move with demand and can sit below fair value.
+</Callout>
+
+## Strategy Blocks
+
+Strategy Blocks stack three steps into one run that you sign once:
+
+<Steps>
+<Step>
+
+### Split
+
+Split 1 xStock into one share and one dividend coupon.
+
+</Step>
+<Step>
+
+### Sell the coupon
+
+Sell the coupon into its pool. The sale accepts at most 1% less than the quote shown, or the whole run fails and nothing moves.
+
+</Step>
+<Step>
+
+### Hedge on Perps
+
+Open a short perp after the run, when a live perp exists for that stock. If there is none, this step is skipped and the screen says so.
+
+</Step>
+</Steps>
+
+The screen shows the live Pyth price, its confidence band, and whether trading is open. Trading pauses until the band tightens (see [Markets and perps](/docs/markets-and-perps)).
+
+<Callout type="warn">
+Selling the coupon gives up that dividend. If the company raises its payout, you miss the raise.
+</Callout>
+
+## Mix and match
+
+| You want | Use |
+|---|---|
+| Cash now, keep the stock | Split, then sell the coupon |
+| Dividend income only | Buy coupons, then claim |
+| A locked yield to a date | [Fixed yield](/docs/fixed-yield) |
+| Cash without selling | [Loans](/docs/loans) against your coupons |
+| A guaranteed minimum payout | [Dividend Floor](/docs/dividend-floor) |

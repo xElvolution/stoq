@@ -1,0 +1,85 @@
+---
+title: Predictions and settlement
+description: Price and dividend prediction markets on the pm-AMM, how Stoq settles them from Pyth, and what happens when a price is missing.
+---
+
+<Status items={['pm-AMM on devnet', 'Settled from Pyth', 'Rolls over weekly']} />
+
+## How Predictions work
+
+Stoq prediction markets are pools on the **pm-AMM**, the prediction market AMM by Paradigm, deployed as an Anchor program by PREDICT. Stoq runs on its devnet deployment, with test collateral (mUSDC).
+
+You trade YES and NO shares in a pool. At the end, the market resolves to one side and winning shares pay out. The market page lets you buy and sell, shows exact pool depth, supports liquidity deposits and withdrawals, and handles pair redemption and claims.
+
+## Two kinds of market
+
+<Tabs items={['Price markets', 'Dividend markets']}>
+<Tab value="Price markets">
+
+"SPYx above $700 at the Friday close?" The side is **YES when the settlement price is above the strike.**
+
+Settlement rule, in order:
+
+1. **Pyth first.** The first Pyth print for the xStock at or after the end time. This is read from Pyth Hermes when an API key is set, or from the Pyth push account on mainnet when it published within 120 seconds of the end.
+2. **TWAP fallback.** If there is no Pyth print 15 minutes after the end, the resolver uses a **30 minute time-weighted price across at least two deep xStock pools** on Solana mainnet. Each pool needs $150,000 or more of liquidity, the pools must agree within 2%, and the TWAP must sit at least 1% away from the strike. Otherwise the market keeps waiting for Pyth.
+
+</Tab>
+<Tab value="Dividend markets">
+
+"QQQx pays a dividend by Dec 31?" These settle on the effective Token-2022 ScaledUiAmount multiplier of the real xStock mint on mainnet, compared with its value when the market opened. Dividend raise markets resolve YES if the next booked payout is larger than the last one.
+
+</Tab>
+</Tabs>
+
+<Callout type="info" title="Why the fallback is strict">
+An earlier version of the fallback used the last one minute close in pools with as little as $5,000 of reserves. A trader could have moved that, so it was replaced by the deep pool TWAP rule above before it shipped.
+</Callout>
+
+## The resolver and the memo
+
+One account, the **Stoq Resolver** `CKhG6skXC8ezBGMKWnpK4Dfn2Qx1mdAkEGVSqKuZ91u3`, creates every Stoq market, so it is the market authority and earns the creator half of the market fee. It also settles them. The pm-AMM program does not read an oracle itself: `resolve_market` is authority only, so the settlement rule lives in Stoq's keeper.
+
+Every resolve transaction carries a **Memo** instruction signed by the resolver with the side, the source, the value, the observation time and a reference. So the price, its time and the exact pools used are public on chain, and the app reads that memo to show settlement data.
+
+## The keeper
+
+One idempotent tick does four things:
+
+1. **Resolve** every ended, unresolved resolver market with the rule above, memo attached.
+2. **Reclaim** the resolver's seed liquidity from settled markets, so rollovers fund themselves.
+3. **Roll over** the schedule below.
+4. **Watch** for trouble: any market more than 30 minutes past its end and still unresolved raises an overdue alert.
+
+It runs every five minutes on a box loop, with a daily cron at 21:15 UTC (just after the US close) as a backstop.
+
+## Rollover schedule
+
+- **Weekly**: one price market per name for SPYx, NVDAx, AAPLx, TSLAx and MSFTx, ending Friday 21:00 UTC (22:00 WAT, the US close). If the next Friday close is under six hours away, it rolls to the following week.
+- **Daily**: SPYx, every weekday at 21:00 UTC.
+- **Strike**: the live xStock price rounded to $5 (to $1 under $100), so each market opens near 50/50. The resolver seeds each with 40 mUSDC at 50%.
+- **Dividend markets** are long dated and added by hand.
+
+## What you see
+
+There is no open-ended "Settling" state. Every market is in one of these:
+
+| State | When | Shown |
+|---|---|---|
+| Live | More than 1 hour to the end | The end date |
+| Closing soon | Last hour | "Trading closes in about N min" |
+| Resolving | Ended, under 30 min | The reason ("Reading the Pyth print at the end time", then "Checking the 30 min xStock TWAP across deep pools") and a result ETA |
+| Result delayed | Ended, over 30 min, unresolved | "No valid price yet, the resolver retries in about N min" |
+| Settled | Resolved | Outcome, source, price versus strike, and the settle transaction. Winners see **Claim N USDC**; losers see that their shares did not win |
+| Claimed | This wallet has claimed | "Claimed N USDC" with a receipt link |
+
+## Fees
+
+Every USDC leg of a swap pays the **2% pm-AMM fee**, split **50% to the protocol DAO and 50% to the market creator**. Because the creator of every Stoq market is the resolver, it receives 1% of every trade.
+
+## Devnet caveats
+
+- Collateral is mUSDC `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ`, from the pm-AMM devnet faucet.
+- Pyth stopped sponsoring the xStock push feeds on devnet and Hermes now needs an API key. Without that key, price markets rely on the TWAP fallback when it qualifies, otherwise they wait for Pyth.
+- On Dec 4, four older price markets that had been stuck were settled with the first version of the fallback. Rechecked with the current TWAP rule from the same pools they gave the same outcomes. One of them, AAPLx on a US holiday with thin trading, would not qualify today and would wait for Pyth. Its settlement stands on chain and is disclosed in the settlement notes.
+
+See [Program addresses](/docs/program-addresses) for the pm-AMM program id and the resolver accounts.

@@ -1,0 +1,92 @@
+---
+title: Dividend Floor
+description: Pay a fee and be covered for at least a set dividend per share. A USDC reserve pays the difference, and anyone can trigger the payout.
+---
+
+<Status items={['Cover version 2', 'Reserve backed in USDC', 'Settled by anyone']} />
+
+## The idea
+
+Dividends can be cut or skipped. **Dividend Floor** lets you pay one fee up front to be covered for **at least a set amount per share** on the next dividend. If the dividend is lower than your floor, a USDC reserve on Solana pays you the difference. If it is at or above your floor, you get nothing back and the fee is spent.
+
+<Formula note="Per share. Shares is how many shares the cover protects.">payout = max(0, floor − actual dividend) × shares</Formula>
+
+The dividend is **read from the token's own multiplier**. Backed pays dividends by raising the Token-2022 ScaledUiAmount multiplier, so the dividend per share is:
+
+<Formula note="m0 is the multiplier snapshotted when the cover was bought, m_now is the multiplier at settlement.">dividend per share (in shares) = (m_now − m0) / m0</Formula>
+
+Nobody types in the dividend amount. Only the USD value of one share is attested, by Stoq's keeper, inside bounds the program enforces: it must be positive, change by a capped amount per update, and be no older than a maximum age at settlement.
+
+## Buying a cover
+
+<Steps>
+<Step>
+
+### Pick a stock and a floor
+
+Each series (one per stock) has a maximum floor you can choose, and a fee rate. Both are set on chain from past payouts.
+
+</Step>
+<Step>
+
+### Pay the fee
+
+The fee is spent up front. The program has a minimum fee so tiny covers stay worthwhile:
+
+<Formula>fee ≥ max($0.01, max payout × max(fee rate, 5%)), rounded up</Formula>
+
+</Step>
+<Step>
+
+### Wait for the dividend
+
+When the multiplier rises, a dividend landed. Settlement is permissionless: any signer can call it, and the payout **always goes to the cover owner's USDC account, never to the caller.**
+
+</Step>
+</Steps>
+
+## How limits and fees are set
+
+The admin writes each series' terms on chain from public dividend history, and the program enforces them. The app only reads them back.
+
+| Term | Rule |
+|---|---|
+| Maximum floor | 80% of the smallest of the last four payouts, valued at today's price |
+| Fee rate | The historical shortfall at that floor plus 10%, never below 5% of the maximum payout |
+| Ex-date | The scheduled multiplier change, or the next date projected from the stock's cadence |
+| Eligibility | A stock with fewer than two past payouts, or no next date, sells no covers |
+
+## Timing rules (devnet settings)
+
+| Setting | Value |
+|---|---|
+| Buy at least this long before the ex-date (cutoff) | 6 hours |
+| Cover must end at least this long after the ex-date (grace) | 2 days |
+| Minimum cover term | 1 day |
+| Largest move in the attested share price per update | 10% |
+| Maximum price age at settlement | 1 hour |
+| A rise above this is not a dividend | 10% |
+
+A cover cannot be bought while the mint has a multiplier change scheduled, because the amount would already be known. The "no dividend, pay the full floor" case only applies once the ex-date plus grace has passed.
+
+### Corporate actions
+
+A multiplier rise above the 10% limit is not treated as a dividend, for example a stock split. Such a cover ends with **the fee refunded and nothing else paid.**
+
+## Solvency
+
+The program tracks `outstanding`, the sum of the maximum payouts (floor × shares) of every open cover. A new cover is **refused unless the reserve, after taking the fee, holds at least `outstanding` plus this cover's maximum payout.** The admin can only withdraw what sits above `outstanding`.
+
+So payouts come only from the reserve, and the program refuses covers it cannot back. When the reserve is full for a size you pick, the screen says "Cover is full right now: the reserve cannot back this size."
+
+## Where the fees go
+
+Cover fees are one of the four revenue sources that [Farms](/docs/farms) pay out, as floor premiums.
+
+## Devnet checks
+
+A devnet run on Dec 4, on a proof-only test mint with an admin-set multiplier, covered the lifecycle: covers that paid out, a dividend above the floor that paid nothing, a 2 for 1 split that ended a cover with the fee refunded, and a stranger settling someone else's cover with the payout still going to the owner. It also checked the refusals: a floor above the series cap, a keeper price 30% from the anchor, a cover bigger than the free reserve, settling the same cover twice, and settling a no-dividend cover before the ex-date plus grace. Live series terms were then used to open a real SPYx cover. The proof file lists every signature.
+
+<Callout type="warn">
+A cover only pays if the dividend lands below your floor. If the dividend is at or above it, the fee is gone. The share price used to value the dividend is posted by Stoq's keeper, within limits the program enforces.
+</Callout>

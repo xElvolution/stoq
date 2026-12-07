@@ -3,9 +3,14 @@ node_modules
 .next
 .next-*/
 .cache/
+.vercel
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.source
 *.tsbuildinfo
 next-env.d.ts
-.vercel
 
 # env and secrets
 .env
@@ -13,8 +18,17 @@ next-env.d.ts
 !.env.example
 .keys/
 *.pem
-*keystore*
 *.key
+*keystore*
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+
+# native
+.kotlin/
+/mobile/ios
+/mobile/android
 
 # local deploy artifacts
 .deploy/localnet*
@@ -22,14 +36,8 @@ next-env.d.ts
 .deploy/*.localnet.json
 
 # program build artifacts
-program/target/
-program/tests-perps/target/
-program/local-price-feed/target/
-program/tests-farm/target/
-program/tests-earn/target/
-program/tests-term/target/
-program/tests-floor/target/
-program/pro/target/
+**/program/target/
+**/program/**/target/
 
 # qa screenshot folders
 qa/
@@ -38,3 +46,4 @@ shots/
 screenshots/
 
 AGENTS.md
+.DS_Store

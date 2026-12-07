@@ -1,0 +1,87 @@
+---
+title: Pools
+description: Constant product pools for coupons and shares. TVL, LP value, quotes, depth and impermanent loss.
+---
+
+<Status items={['Constant product', '0.30% fee stays in the pool', 'Solana devnet']} />
+
+## What a pool is
+
+A Stoq pool holds one token and USDC. Anyone can trade against it, and anyone can add both sides to earn the fees. There is a pool for the **share** (`p`) and one for the **coupon** (`d`) of each listed xStock, so AAPLx has an "AAPL share / USDC" pool and an "AAPL coupon / USDC" pool.
+
+Both pool types run the same constant product code (`x × y = k`). For `d` pools the market program first claims the trader's pending income from the vault, and it passes the transfer hook accounts on every `d` transfer, so coupon accounting stays exact.
+
+## How they work
+
+<Steps>
+<Step>
+
+### Provide both sides
+
+You add the token and USDC at the current pool price and receive **LP tokens** for your share of the pool.
+
+</Step>
+<Step>
+
+### Earn trading fees
+
+Every swap pays **0.30%**. The fee stays inside the pool, so each LP token is backed by a little more token and USDC after every trade. You collect it when you remove liquidity.
+
+</Step>
+<Step>
+
+### Withdraw any time
+
+Remove part or all of your LP to get your share of both reserves back. To also earn protocol USDC, stake the LP in a [Farm](/docs/farms), or let an [Earn vault](/docs/earn-vaults) do it for you.
+
+</Step>
+</Steps>
+
+## The math
+
+Everything in the app mirrors the program's integer math.
+
+<Formula note="The swap fee is 30 bps, taken from the input amount.">{`pool price   = USDC reserve / token reserve
+TVL          = 2 × USDC reserve
+LP value     = TVL / LP supply`}</Formula>
+
+### Adding liquidity
+
+To add `tokenIn` of the token, you need the matching USDC at the pool ratio (rounded up so the pool is never short), and you receive LP in proportion:
+
+<Formula>{`usdcIn = ceil(tokenIn × usdc_reserve / token_reserve)
+lp     = tokenIn × lp_supply / token_reserve
+share  = lp / (lp_supply + lp)`}</Formula>
+
+### Removing liquidity
+
+<Formula>{`tokenOut = lp × token_reserve / lp_supply
+usdcOut  = lp × usdc_reserve / lp_supply`}</Formula>
+
+The app applies a slippage allowance to both amounts before you sign.
+
+### Depth
+
+Depth tells you how big a trade the pool can take. The USDC needed to push the price up (buy) by a fraction `pct`, including the fee, is:
+
+<Formula>{`k = sqrt(1 + pct)
+usdc_in = usdc_reserve × (k − 1) / (1 − 0.003)`}</Formula>
+
+For a move down, the pool uses `usdc_reserve × (1 − sqrt(1 + pct))` in magnitude.
+
+## Impermanent loss
+
+If the price moves, the pool rebalances: you end up with more of the side that fell. Compared with simply holding, that can cost you value. Fees offset it, but they do not always cover it.
+
+## Safety rules enforced by the program
+
+- A pool can only be created for a mint that the vault lists as a share or coupon of a market **and** whose mint authority is the vault's authority account. Anything else fails.
+- Pool reserves must be the pool's own associated token accounts. Fake reserve accounts are rejected in every instruction that reads them. This closed a critical finding from the Dec 4 audit.
+
+## Where you see pools
+
+The Markets screen has a Pools tab with each pool's pair, price and TVL. Tap a pool to see reserves, depth, your LP, and activity read from the program's logs: buys, sells, adds and removes.
+
+<Callout type="warn" title="Coupon pools can sit below fair value">
+A coupon pays only if the company pays its dividend. Pool prices move with demand, and a coupon pool can trade far from its projected payouts. [Fixed yield](/docs/fixed-yield) prices coupons by time to payout instead.
+</Callout>

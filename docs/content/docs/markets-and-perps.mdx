@@ -1,0 +1,109 @@
+---
+title: Markets and perps
+description: The Markets tabs, pair pages, the perps terminal, margin, funding, liquidation and the Weekend Guard.
+---
+
+<Status items={['Perps on devnet', 'Pyth prices', 'Isolated margin, up to 20x']} />
+
+## Markets
+
+The Markets screen has four tabs:
+
+| Tab | What it lists |
+|---|---|
+| Spot | xStocks and crypto you can swap for USDC |
+| Perps | Perpetual markets, with a status chip showing whether each is live |
+| Stocks | The nine xStock markets, with their next payout and last payout |
+| Pools | Every coupon and share pool, with TVL and the pool price (see [Pools](/docs/pools)) |
+
+The nine xStocks are SPYx (S&P 500), MSFTx, QQQx (Nasdaq 100), AAPLx, METAx, GOOGLx, NVDAx, TSLAx and AMZNx. Each row shows price, 24 hour change and a spark line. Star a row to add it to your watchlist.
+
+### Liquidity data on Markets
+
+The Pools tab reads the same constant product pools as the Pools screen. For each pool it shows the pair (for example "AAPL share / USDC"), the pool price (USDC reserve ÷ token reserve), and TVL as twice the USDC side, since both sides sit at the pool's own mid price. See [Pools](/docs/pools) for depth and LP value.
+
+## Pair pages
+
+Tap any market to open its **pair page**. It has a back button, the pair name, a large price, and two tabs: **Chart** and **Company** (stocks) or **Info** (crypto). Candles on the perps terminal are real xStock spot candles from GeckoTerminal.
+
+Tap the pair name to open the **pair sheet**: a searchable list with Favorites, Crypto and Stocks sections, sub-filters (All, Trending, and Dividends for stocks or Memes for crypto), and sortable columns for pair, volume, price and change.
+
+## Perps
+
+Stoq perps are USDC margined perpetuals on a native Solana program. Collateral is test USDC on devnet. The fee, margin and funding values below are the settings used by the devnet setup script; the program bounds every one of them on chain.
+
+<Facts rows={[
+  ['Margin', 'Isolated per position'],
+  ['Leverage', 'Up to 20x per market, with an open interest cap per side'],
+  ['Open and close fee', '0.06% (6 bps) of notional, charged on open and again on close'],
+  ['Maintenance margin', '2.50% (250 bps) of notional'],
+  ['Liquidation fee', '0.50% (50 bps), paid to the liquidator'],
+  ['Funding', 'Hourly and skew based, configured at 10 bps per hour; the program caps it at 1% per hour'],
+  ['Price source', 'Pyth, full verification only'],
+]} />
+
+### Prices and confidence
+
+The program reads a Pyth price update account owned by the Pyth receiver and accepts it only with **full verification**. A price older than `max_age` (90 seconds on devnet) is rejected for opens and collateral withdrawals, and so is one whose confidence is above 1% of the price. Fills happen at the mid price plus or minus the confidence, on the worse side for the taker.
+
+Closes, liquidations and stop losses ignore the confidence cap so a position can always be exited. Take profits wait for a print inside the cap. Every state change must use a print at least as new as the last one the market used, so nobody can pick an older verified print from inside the window.
+
+The app labels the quote band for you:
+
+| Band (confidence ÷ price) | State |
+|---|---|
+| Below 0.50% | Live |
+| 0.50% to 1.50% | Wide: still trades, the quote widens |
+| 1.50% or more | Paused |
+| No print for 180 s (stocks) or 30 s (crypto) | Stale |
+
+### Funding and dividends
+
+Each hour the heavier side pays the lighter side:
+
+<Formula>funding = fund_bps_hour × (L − S) / (L + S) of notional</Formula>
+
+xStocks pass dividends through a growing multiplier. When it rises, a keeper books the dividend: it is **credited to longs and charged to shorts** through the same funding indexes, so a long perp tracks holding the xStock including its dividend. A booking can rise at most 10% per step, must increase, and can never exceed the real multiplier of the market's bound xStock mint.
+
+### The calculator
+
+The perps calculator mirrors the program's math:
+
+<Formula note="Long shown; for a short the signs flip. Funding is not predictable, so it is left out of the estimate.">{`units = size / entry
+pnl = units × (exit − entry)
+fee = size × 6 / 10,000  (open, and again on close)
+liquidatable when  margin + pnl < size × 250 / 10,000`}</Formula>
+
+### Ticket and order tools
+
+The ticket sizes by margin, USD or coin, with a percent-of-balance slider, and shows available to trade, the current position, order value, margin, slippage, fees and the next hour of funding. Order types and tools:
+
+- Limit, take profit and stop loss, held as on-chain order accounts with escrowed collateral and fee. Any keeper can execute them once the trigger is reached.
+- Take profit and stop loss by price, ROI or PnL, with live estimates and partial exits. Filling one exit cancels the other.
+- Trailing stops, kept on chain by the keeper.
+- Scaled limit ladders and TWAP.
+- Close by limit, reduce only, reverse, close all, and a max slippage setting.
+
+A take profit or stop loss placed before a position was closed and opened again is dropped, never filled.
+
+### Account health
+
+Account health shows margin used, maintenance margin and leverage. A funding history tab shows funding and dividend carry. A market status line shows Pyth, the keeper and RPC state.
+
+### Liquidity pool for perps
+
+USDC deposits into the perps LP pool mint LP shares at NAV, where NAV is the vault minus trader collateral, order escrow and unrealized trader PnL. Withdrawals keep a reserve of collateral, escrow, positive trader PnL and 10% of open interest. The first deposit is at least 1 USDC, which blocks share inflation.
+
+## Weekend Guard
+
+Liquidations pause when the US cash session is closed, so stock perps protect themselves: **while the NYSE and Nasdaq are closed, stock markets are close only.** There are no opens, no limit-open fills and no margin withdrawals from open positions. The session runs from 9:30 am to 4:00 pm New York time on trading days, with early closes and holidays built into the clock. Crypto markets trade around the clock.
+
+## What is live on devnet
+
+The SOL-PERP market is live on the real Pyth SOL/USD account. xStock perps are listed only when their Pyth account on devnet is fresh, because a stale feed would let LP deposits and opens price off old data. Devnet Pyth stopped pushing the xStock feeds some time ago, so xStock perps wait for a Pyth key and a price pusher.
+
+<Callout type="warn">
+Perps use leverage. A position can be liquidated and lose all of its margin.
+</Callout>
+
+See [Risks](/docs/risks) and [Program addresses](/docs/program-addresses).

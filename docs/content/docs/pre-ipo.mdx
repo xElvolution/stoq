@@ -1,0 +1,79 @@
+---
+title: Pre-IPO
+description: Tokens that follow the price of private companies, issued by PreStocks and swapped through Jupiter on Solana mainnet.
+---
+
+<Status items={['Issued by PreStocks', 'Swaps run on mainnet', 'Real funds']} />
+
+<Callout type="error" title="This is the one part of Stoq that moves real money">
+Unlike the vault, pools, farms and loans, Pre-IPO swaps are routed through Jupiter on **Solana mainnet**. They spend real USDC. A consent sheet appears before your first trade.
+</Callout>
+
+## What a Pre-IPO token is
+
+A Pre-IPO token follows the price of a private company. **It is not a share.** You get no votes, dividends or company information. The tokens are issued by [PreStocks](https://prestocks.com) as Token-2022 tokens, and Stoq lists a fixed allowlist of them.
+
+Stoq pins each token's mint address and checks it against the issuer's public feed. A feed row whose contract address does not match the pinned mint is dropped and never shown. Prices and valuations always come from the feed and Jupiter.
+
+## What each page shows
+
+For every token you see:
+
+| Field | Meaning |
+|---|---|
+| Reference price and valuation | The issuer's mark price per token and the company valuation it implies |
+| Token price and valuation | The on-chain token price and the valuation it implies |
+| Market price | The live Solana market price per token from Jupiter |
+| Premium | Market price over reference price, minus 1 |
+| Transfer fee | The fee the token itself takes on every transfer, read from the mint |
+| Status | Live, post-IPO, acquired or not trading |
+
+## Catalog
+
+| Group | Tokens |
+|---|---|
+| AI | OpenAI, Databricks, Crusoe, Figure AI, Higgsfield, Anthropic, xAI, ElevenLabs |
+| Fintech | Ramp |
+| Space and defense | Anduril, SpaceX |
+| Consumer | Zipline, Neuralink, Oura |
+| Prediction and crypto | Kalshi, Polymarket |
+
+Live tokens trade. Status changes follow the issuer's Products page: SpaceX and Anthropic are marked post-IPO, xAI acquired, and ElevenLabs not trading in this build's catalog.
+
+### When a company IPOs or is acquired
+
+The issuer gives holders time to convert: **up to 9 months after an IPO and 6 months after an acquisition**. When a conversion date has been published it is shown (for example SpaceX by 2027-03-12). A converting token cannot be bought through Stoq: the buy and sell sheets are blocked for post-IPO, acquired and not-trading tokens.
+
+## Swapping
+
+<Steps>
+<Step>
+
+### Accept the consent
+
+Before your first trade you confirm: a pre-IPO token is not a share; you can lose everything you put in; markets are thin so you may not be able to sell when you want or near the last price; the issuer can change the transfer fee or freeze the token; and transactions cannot be reversed.
+
+</Step>
+<Step>
+
+### Get a quote
+
+The sheet quotes the swap through Jupiter, shows the route, the slippage limit (**1%**), the token transfer fee read from the mint, and the one-time rent for a new Token-2022 account.
+
+</Step>
+<Step>
+
+### Fee check, then sign
+
+Right before you sign, the app re-reads the mint's transfer fee. If it changed, the sheet shows the old and new fee and asks for a second tap. Selling costs the transfer fee again. If the issuer has scheduled a new fee, the sheet says from which epoch.
+
+</Step>
+</Steps>
+
+## Why the fee check matters
+
+Token-2022's transfer fee is set by the issuer and can change. Stoq reads it from the mint at the moment you trade, so the number you see is the number you pay.
+
+## Related
+
+For dividends on public stocks, see [Coupons and splits](/docs/coupons-and-splits). For perps on stocks, see [Markets and perps](/docs/markets-and-perps).

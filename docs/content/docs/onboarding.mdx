@@ -1,0 +1,52 @@
+---
+title: Onboarding
+description: The three-screen welcome for signed-out visitors, when it appears, and when it never does.
+---
+
+New visitors see a short welcome before they reach the app. It is for people who are **not signed in**, and it appears once.
+
+## The three screens
+
+<Steps>
+<Step>
+
+### Stocks and crypto, in one place
+
+"Hold Apple, the S&P 500 or SOL side by side. One USDC balance pays for all of it." The screen floats live price cards for Apple and Solana over the Stoq mark.
+
+</Step>
+<Step>
+
+### Get paid just for holding
+
+"Many stocks share their profits. Stoq shows every payout date and pays yours in USDC." It lists the next two upcoming payouts with their yield a year.
+
+</Step>
+<Step>
+
+### Trade any hour, from one balance
+
+"Buy spot, open perps, strip a stock's dividends or predict the next payout. Markets stay open 24/7 on Solana."
+
+</Step>
+</Steps>
+
+The main button reads Continue, then Get started on the last screen. On a phone you can also swipe, or tap the step dots to jump between screens. There is a Log in link for people who already have an account. Finishing the welcome, or choosing Log in, ends it for good.
+
+## When you see it
+
+| Situation | What happens |
+|---|---|
+| First visit, signed out | The welcome opens |
+| You finish it or choose Log in | A flag is saved in the browser and it does not open again |
+| You are signed in | It never opens, even if browser storage was cleared |
+| The sign-in service does not load within six seconds | You are treated as signed out and the welcome can open |
+| You add `?onboarding=1` to an app URL | The welcome opens again on demand |
+
+<Callout type="info">
+The flag lives in your browser's local storage. If storage is blocked, the welcome still works for that visit.
+</Callout>
+
+## What it does not do
+
+The welcome has no account steps, forms or tutorials that move funds. Connecting a wallet happens through the standard sign-in window, described in [Wallet and sign-in](/docs/wallet-and-sign-in).

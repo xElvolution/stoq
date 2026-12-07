@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="560" viewBox="0 0 1400 560">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A0F33"/><stop offset="1" stop-color="#0E0820"/></linearGradient></defs><rect width="1400" height="560" fill="#F7F4FC"/>
+<g transform="translate(187.0,81.2) scale(0.7763975155279503)"><defs><clipPath id="qc"><rect x="0" y="106.0" width="512" height="42.0"/><rect x="0" y="157.6" width="512" height="42.0"/><rect x="0" y="209.2" width="512" height="42.0"/><rect x="0" y="260.8" width="313" height="42.0"/><rect x="0" y="312.4" width="263" height="42.0"/><rect x="0" y="364.0" width="203" height="42.0"/></clipPath></defs>
+<g transform="translate(256,256) scale(0.84) translate(-256,-256)"><g clip-path="url(#qc)"><path d="M202,106 A150,150 0 1 1 202,406 A150,150 0 1 1 202,106 Z M202,174 A82,82 0 1 0 202,338 A82,82 0 1 0 202,174 Z" fill="#9945FF" fill-rule="evenodd"/></g><rect x="312" y="260.8" width="88" height="42.0" fill="#9945FF"/><rect x="262" y="312.4" width="178" height="42.0" fill="#9945FF"/><rect x="202" y="364.0" width="278" height="42.0" fill="#9945FF"/><rect x="440" y="364.0" width="40" height="42.0" fill="#B57CFF"/></g></g>
+<g transform="translate(589.3,227.5) scale(1.5)"><g fill="none" stroke="#1A0F33" stroke-width="22" stroke-linejoin="miter">
+  <path d="M60.90,-6.31 A27,27 0 1 0 38,35 A27,27 0 1 1 15.10,76.31"/>
+  <path transform="translate(82,0)" d="M30,-24 V66 A23,23 0 0 0 53,89 H66 M6,11 H62"/>
+  <path transform="translate(160,0)" d="M50,11 A39,39 0 1 1 50,89 A39,39 0 1 1 50,11 Z"/>
+  <g transform="translate(272,0)">
+    <path d="M50,11 A39,39 0 1 0 50,89 A39,39 0 1 0 50,11 Z" stroke="#9945FF"/>
+    <path d="M89,0 V168" stroke="#9945FF"/>
+  </g>
+</g></g></svg>

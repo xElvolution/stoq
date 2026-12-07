@@ -2,47 +2,62 @@
 
 Trade, earn and borrow on stocks and crypto. On Solana.
 
-Stoq is a trading app for tokenized stocks (xStocks) and crypto. You can split a stock into a share token and a 12 month dividend coupon, sell the coupon for cash today, provide liquidity, farm fees, use Earn vaults, lock a fixed yield, borrow USDC against coupons, trade perps, join prediction markets, and copy other traders.
+This repository holds every Stoq surface:
 
-## What is live today
+- `landing/` Marketing site for stoq.finance
+- `app/` Web app for app.stoq.finance
+- `docs/` Documentation for docs.stoq.finance
+- `mobile/` iOS and Android app (Expo). Release builds for both platforms go through EAS.
+- `waitlist/` Waitlist site for waitlist.stoq.finance
 
-Most programs run on Solana devnet with test tokens. Nothing in those programs trades on mainnet yet. Two things do touch mainnet: reading the real xStock multipliers and prices, and spot or Pre-IPO swaps that go through Jupiter. Treat those swaps as real money.
+Each folder is its own project, with its own package.json. Install and run it from that folder. When you host them, set the site root to the matching folder.
 
-| Piece | Source |
-| --- | --- |
-| Multipliers | Token-2022 `scaledUiAmountConfig` read live from each xStock mint on Solana mainnet |
-| Bump history | Public xStocks multiplier history, cross checked against the mint fields |
-| xStock price | Pyth Hermes when `PYTH_API_KEY` is set, otherwise the live Solana market price from Jupiter |
-| Wallet balances | Read-only balances for the connected wallet |
-| Vault, pools, faucet, perps and the rest | Solana programs on devnet. Every split, trade, claim and faucet drip is a real devnet transaction with test tokens |
-
-## Run the app
-
-Needs [Bun](https://bun.sh) 1.4 or later.
+## Landing
 
 ```bash
+cd landing
+bun install
+cp .env.example .env.local
+# set any keys listed in .env.example
+bun dev
+```
+
+The site starts at http://localhost:3450. App buttons go to https://app.stoq.finance.
+
+## App
+
+```bash
+cd app
 bun install
 cp .env.example .env.local
 # set NEXT_PUBLIC_PRIVY_APP_ID and any optional keys listed in .env.example
 bun dev
 ```
 
-The app starts at http://localhost:3460.
+The app starts at http://localhost:3460. The root route opens the app home.
 
-See `.env.example` for every variable. Never commit `.env.local`, keypairs or keystores.
-
-## Programs
-
-Native Solana programs (no Anchor) live under `program/`. On-chain program and crate names still use the `coupon_*` identifiers from the first build.
-
-## Tests
+## Docs
 
 ```bash
-bun test test
+cd docs
+npm install
+npm run dev
 ```
 
-On-chain tests run with Cargo from `program/`.
+The docs start at http://localhost:3480.
 
-## License
+## Mobile
 
-Private. All rights reserved.
+```bash
+cd mobile
+npm install
+cp .env.example .env.local
+# set EXPO_PUBLIC_PRIVY_APP_ID, EXPO_PUBLIC_PRIVY_CLIENT_ID and EXPO_PUBLIC_API_BASE
+npx expo start
+```
+
+Android and iOS builds go through EAS, for example `eas build --platform android` and `eas build --platform ios`.
+
+## Waitlist
+
+The waitlist site lives in `waitlist/`.

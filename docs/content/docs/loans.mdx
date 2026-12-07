@@ -1,0 +1,117 @@
+---
+title: Loans
+description: Borrow USDC against dividend coupons, with health, caps, liquidation and automatic repayment from the coupons' own dividends.
+---
+
+<Status items={['USDC against coupons', 'Pyth bounded prices', 'SPYx and QQQx borrow off on devnet']} />
+
+## The idea
+
+Lock dividend coupons, borrow USDC, keep the upside. **Every dividend the locked coupons earn is claimed and sold on chain to pay the loan down.** Lenders deposit USDC into one pool and earn the interest borrowers pay.
+
+<Steps>
+<Step>
+
+### Lock coupons
+
+Your coupons go into an escrow made for your loan only, so no other loan can touch them.
+
+</Step>
+<Step>
+
+### Borrow
+
+You can borrow up to **50% of the coupons' value** (the loan to value, or LTV). The borrow screen shows your health before you sign.
+
+</Step>
+<Step>
+
+### Dividends repay
+
+A permissionless keeper claims the dividends your locked coupons earn, splits the claimed xStock into a share and a coupon, and sells them through the 0.30% pools for USDC. That USDC repays your debt. Anything above the debt goes back to you. Income sales must clear at least **97% of the risk price**.
+
+</Step>
+<Step>
+
+### Close
+
+With no debt left, close the loan to receive every token the escrow holds.
+
+</Step>
+</Steps>
+
+## Risk parameters
+
+<Facts rows={[
+  ['Loan to value (borrow limit)', '50% of coupon value'],
+  ['Liquidation threshold', '65% (the program never allows above 70%)'],
+  ['Liquidation bonus', '5%'],
+  ['Close factor', 'Up to half the debt, or all of it when the collateral is worth less than the debt or the debt is 10 USDC or less'],
+  ['Collateral', 'Dividend coupons (d tokens) of a listed stock'],
+  ['Borrowed asset', 'USDC'],
+]} />
+
+The 70% ceiling exists because the margin system values coupons at 70% of market, so no coupon loan may be liquidated above that.
+
+## Interest
+
+Borrowers pay a variable rate that depends on how much of the pool is lent out (utilization, `u`):
+
+<Formula note="Devnet settings: base 2%, slope 10%, kink at 80%, jump 100%.">{`borrow APR = base + slope × min(u, kink)
+           + jump × max(0, u − kink)`}</Formula>
+
+That is 2% with an empty pool, 10% when 80% is lent, and then each extra 1% of utilization adds a full point of APR, up to 30% when the pool is fully lent. The steep part pulls borrowing back toward the kink. Interest accrues through a global borrow index, so every loan's debt is scaled the same way.
+
+## Health
+
+<Formula note="Health is shown with two decimals. Below 1.00, a liquidator can repay up to half the debt and take coupons at a bonus.">health = locked coupons × risk price × liquidation threshold / debt</Formula>
+
+| Health | Shown as |
+|---|---|
+| Below 1.00 | Liquidatable |
+| 1.00 to 1.10 | At risk |
+| Above 1.10 | Safe |
+| No debt | No debt |
+
+The loan page also shows the **liquidation price** of your coupon: `debt / (coupons × liquidation threshold)`.
+
+You can set a **health alert** on the Alerts screen (default below 1.20, from 1.00 up to 3.00), delivered in the app and by push.
+
+## Prices and caps
+
+Coupon prices are the part of a lending protocol that attackers aim at, so Stoq anchors them to Pyth. Each lend market has an **oracle account** naming the stock's Pyth feed, with these bounds:
+
+- A coupon is **never valued above a cap**, a small percentage of the stock's Pyth price (0.48% for NVDAx on devnet). A share stays between the stock price minus that cap and the stock price.
+- Inside those bounds, the pool price is a secondary signal. A **risk price** follows it by **at most 10% per hour**, so one trade cannot force a liquidation or inflate a borrow limit.
+- **Borrowing and collateral withdrawals use the lowest** of the pool price, the risk price and the Pyth cap. Liquidations use the risk price.
+- The whole market can borrow against at most a set share (the **depth cap**) of the coupon pool's USDC reserve.
+- Pool reserves must be the pool's own associated token accounts.
+- **With no fresh, fully verified Pyth price, nothing is priced.** Borrowing and withdrawals stop.
+
+If the market has hit its depth cap, the borrow screen says so: "This market has reached its borrow cap for the pool's depth."
+
+## Liquidation
+
+When health falls below 1.00, anyone can liquidate. The liquidator repays part of the debt in USDC and seizes coupons worth the repayment plus the 5% bonus. If no collateral is left but debt remains, the remainder is written off as a loss shared by lenders.
+
+## Order desk
+
+The same set of programs includes an **order desk** for coupon and share pools: limit, TWAP and recurring orders. Each keeper fill is held on chain within **3% of a Pyth bounded price**, whatever minimum the keeper submitted. Limit fills round the floor up and have a minimum fill of 1% of the order. A TWAP that moves a thin pool by more than 3% in an hour waits for the reference or for arbitrage, by design: the desk refuses rather than overpays.
+
+## What works on devnet
+
+Seven coupons are listed as lend markets: SPYx, MSFTx, QQQx, AAPLx, METAx, GOOGLx and NVDAx. Pyth stopped pushing the xStock feeds on devnet about 67 days before the audit, and Hermes now needs a key, so the devnet build allows a longer maximum price age (up to 200 days) and the markets are set to 150 days. A mainnet build caps the age at 300 seconds.
+
+<Callout type="warn" title="SPYx and QQQx borrowing is off on devnet">
+SPYx and QQQx have no devnet Pyth account, so there is nothing to price them from and borrowing against them is switched off. The other five markets work.
+</Callout>
+
+A devnet end to end run on Dec 4 on NVDAx passed all checks, with a borrower, a trader and a liquidator wallet. It covered: opening a loan, locking coupons, borrowing at 90% of the limit, a borrow above 50% refused, a fake reserve and the wrong stock's Pyth account refused, a tightened cap refusing a borrow that fit, a dividend booked and then harvested and sold to repay the loan, a repay by hand, a healthy loan refusing liquidation, a liquidation that repaid half the debt and paid the 5% bonus, closing the loan, and a lender depositing and withdrawing.
+
+## Admin powers
+
+The admin can list a coupon, set the rate curve and the loan to value, liquidation threshold and bonus, and pause **new** borrowing. The admin **cannot move user funds.**
+
+<Callout type="warn">
+Borrowing carries liquidation risk. If the coupon falls in value or the company skips a dividend, health falls. Coupons can expire at zero.
+</Callout>

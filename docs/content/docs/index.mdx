@@ -1,0 +1,86 @@
+---
+title: Getting started
+description: What Stoq is, what runs on devnet today, and how to get test funds in under a minute.
+---
+
+<Status items={['Solana devnet', 'Test tokens only', 'Pyth prices']} />
+
+## What Stoq is
+
+Stoq is a trading app on Solana built around tokenized stocks, called xStocks (Backed's tokenized equities, for example SPYx for the S&P 500). Its core idea is simple: a stock pays two kinds of value, the price of the share and the dividends it pays out. Stoq lets you hold them separately.
+
+- **Split** an xStock into a **share** (`p`) and a 12 month **dividend coupon** (`d`). The share keeps the base units. The coupon collects every dividend the stock pays.
+- **Sell the coupon** for cash today, or **buy coupons** to get dividend exposure below fair value.
+- **Provide liquidity**, **farm** it, put it in an **Earn vault**, or **lock a yield** with fixed yield coupons.
+- **Borrow USDC** against coupons and let their own dividends repay the loan.
+- **Cover** a dividend with a floor, trade **perps**, join **prediction markets**, hold **Pre-IPO** tokens, and **copy** traders.
+
+<Callout type="warn" title="Devnet status">
+Every vault, pool, farm, loan, cover and perps position runs on **Solana devnet** with test tokens. Nothing in those programs trades on mainnet. Two things do touch mainnet: reading the real xStock multipliers and prices, and the spot swaps and Pre-IPO swaps that go through Jupiter (see [Pre-IPO](/docs/pre-ipo)). Treat those swaps as real money.
+</Callout>
+
+## Get test funds
+
+Trading on devnet needs three things: devnet SOL for network fees, test USDC, and test xStocks.
+
+<Steps>
+<Step>
+
+### Get devnet SOL
+
+Fees are paid in devnet SOL. Request some from [faucet.solana.com](https://faucet.solana.com). The app links to it as "Get SOL" wherever a transaction needs gas.
+
+</Step>
+<Step>
+
+### Open the Deposit sheet
+
+Open the app and choose Deposit. It shows "Free USDC and xStocks to start trading". The old Faucet page now redirects to this sheet.
+
+</Step>
+<Step>
+
+### Claim test USDC and xStocks
+
+The faucet is test only. Each claim mints **1,000 test USDC** or **100 of a test xStock**. You can claim once per token per hour. It can mint nothing else.
+
+</Step>
+</Steps>
+
+<Facts rows={[
+  ['USDC claim', '1,000 test USDC per claim'],
+  ['xStock claim', '100 of a test xStock per claim'],
+  ['Cooldown', 'One claim per token per hour'],
+  ['Test USDC mint', 'AsGSH7q37BC9Zd8P7iUxtka64dv9LimCJVysSeTZE7av'],
+]} />
+
+## Your first five minutes
+
+1. **Sign in.** Google, email, X or a Solana wallet, all through Privy. See [Wallet and sign-in](/docs/wallet-and-sign-in).
+2. **Claim test funds** as above.
+3. **Split an xStock.** Deposit SPYx and receive the same number of pSPYx and dSPYx shares, scaled by the vault multiplier. See [Coupons and splits](/docs/coupons-and-splits).
+4. **Sell the coupon** through its pool, or keep it and claim every dividend bump as xStock.
+5. **Put idle USDC to work** in [Pools](/docs/pools), [Farms](/docs/farms) or an [Earn vault](/docs/earn-vaults).
+
+## How the docs are organized
+
+<Cards>
+<Card title="Trade" href="/docs/coupons-and-splits">Coupons and splits, markets and perps, predictions.</Card>
+<Card title="Earn and borrow" href="/docs/pools">Pools, farms, Earn vaults, fixed yield, loans and Dividend Floor.</Card>
+<Card title="Discover" href="/docs/pre-ipo">Pre-IPO tokens and copy trading.</Card>
+<Card title="Reference" href="/docs/program-addresses">Risks, brand and every program address.</Card>
+</Cards>
+
+## Where the numbers come from
+
+| Piece | Source |
+|---|---|
+| Multipliers | Token-2022 `scaledUiAmountConfig` read live from each xStock mint on Solana mainnet |
+| Bump history | The public xStocks multiplier history, with the latest entry cross checked against the mint fields |
+| xStock price | Pyth Hermes when an API key is set, otherwise the live Solana market price from Jupiter |
+| Vault, pools, farms, loans, floor, perps | Solana programs on devnet. Every split, trade, claim and faucet drip is a real devnet transaction |
+| Test xStocks | Token-2022 mints on devnet with the ScaledUiAmount extension. An admin mirrors the real mainnet multiplier onto them once a day |
+
+<Callout type="info">
+Pages in these docs state a rule only when the program or the app code enforces it. Where a feature is limited on devnet, the page says so.
+</Callout>

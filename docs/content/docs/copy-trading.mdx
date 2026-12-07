@@ -1,0 +1,70 @@
+---
+title: Copy trading
+description: Leaderboards, a one-time copy of a leader's coupon portfolio, and paper copy trading for perps.
+---
+
+<Status items={['Read from chain', 'Paper copy for perps', 'Live copy vault not open']} />
+
+## Three parts
+
+| Part | What it does |
+|---|---|
+| Holder Leaderboard | A public ranking of coupon and share holders, plus predictors scored on resolved markets |
+| Copy a Portfolio | A one-time copy of a leader's coupon mix, scaled to your amount |
+| Perps copy | Leaders ranked by real 30 day trading results, with a **paper copy** that replays their trades with your settings |
+
+## Holder Leaderboard
+
+The leaderboard ranks wallets by their coupon and share holdings, read live from the vault mints, and predictors scored on markets that have resolved. Cards use only your own on-chain book. Rankings are public: anyone can see a wallet's coupons and shares on chain.
+
+A big book is not advice. Past holdings say nothing about future payouts.
+
+## Copy a Portfolio
+
+Leaders are the largest coupon and share holders, read live from the vault mints. **Copy** buys the same coupon mix, scaled to your amount.
+
+- It is a **one-time copy of today's mix.** Later trades by the leader are not mirrored.
+- Each buy accepts at most **1% fewer coupons** than quoted, or it fails.
+- If no dividend is paid this term, copied coupons expire at zero and you lose what you put in.
+
+A trader page is a public, read-only view of a wallet's coupon holdings. Share its link to send it to anyone.
+
+## Perps copy
+
+Stoq indexes the perps program's transactions and attributes each fill and cash move to its owner. A **round trip** runs from flat to flat. Profit and loss is cash in minus cash out, so **fees and funding are included**, and nothing is estimated. Open positions are not counted.
+
+### What a leader card shows
+
+<Facts rows={[
+  ['30 day PnL', 'Realized PnL in USDC after fees and funding'],
+  ['30 day ROI', 'PnL over the margin put to work in those trips'],
+  ['Max drawdown', 'Largest fall from a peak of cumulative realized PnL, as a share of peak margin plus that peak'],
+  ['Trips and win rate', 'Closed round trips in 30 days, and the share that made money'],
+  ['Days, markets, open positions', 'Days since the first fill, markets traded, and positions open now'],
+]} />
+
+A wallet needs at least **3 round trips** in 30 days to be ranked. Wallets that trade but have fewer closed trips are shown as building.
+
+### Paper copy
+
+Paper copy replays a leader's real round trips with your settings. **No order is sent and no money moves.** Settings are saved on your device.
+
+| Setting | Meaning |
+|---|---|
+| Ratio or fixed | Your margin is the leader's margin times a ratio, or a fixed USDC amount per copied trade |
+| Max leverage | The highest leverage you accept. Bigger leader leverage is scaled down to this |
+| Take profit and stop loss | Per trade, as a share of that trade's margin. Zero turns it off |
+| Stop at a loss | Stop copying when the running result falls this many USDC below zero |
+| Slippage | The worst price move accepted on each fill |
+| When copying stops | Close everything, or follow the leader out |
+| Profit share | The leader's share of net profit. Default 10%, up to 20% |
+
+Each trip is scaled by margin, capped at your leverage, charged the full slippage you allow in and out, and clipped by your per-trade take profit and stop loss on the trip's final result. Fills are only known at entry and exit, so a take profit or stop loss that would have hit mid-trade is not modelled.
+
+<Callout type="warn" title="Live copying is not open yet">
+Live copying with real USDC needs the on-chain copy vault, which is not open. Until then, nothing in Perps copy moves money. Copier counts and copier assets only count live copies, so mock copies are not included.
+</Callout>
+
+<Callout type="warn">
+A paper result is not a promise. A live copy would fill at different prices and can lose more than shown. Perps use leverage, and a trade can be liquidated and lose all of its margin.
+</Callout>

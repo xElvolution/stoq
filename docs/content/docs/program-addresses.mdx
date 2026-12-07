@@ -1,0 +1,200 @@
+---
+title: Program addresses
+description: Every Solana devnet program, mint and account that Stoq uses, with the seeds of the accounts each program owns.
+---
+
+<Status items={['Solana devnet', 'Test tokens only', 'Copy any address']} />
+
+Everything here is on **Solana devnet**. Open any address on [Solscan](https://solscan.io/?cluster=devnet) with the cluster set to devnet. Mainnet addresses are listed only where the app reads real data: the xStock mints and the Pyth receiver.
+
+<Callout type="info">
+Program names below describe the job, not the on-chain label. Ids are copied from the app's deployment files.
+</Callout>
+
+## Programs
+
+| Program | Job | Id |
+|---|---|---|
+| Vault | Splits xStocks into share and coupon, claims dividends. Also the Token-2022 transfer hook of every coupon mint | `9Q2QA1TmocSh7rDZWn8kxWGpoJHrxjDRV8NLxw2tVoVe` |
+| Market | Constant product pools for coupons and shares | `EPCXp2gEtwa6c28x19XgM2oV9k3T5pLsUiAzEaJUc3WN` |
+| Faucet | Test only: mints test xStocks and test USDC | `5SYQ5Pp1AfR2QRLQy4WFyqbHdrVtECJ1GdkwwPepEDRE` |
+| Term | Fixed yield pools, priced by time to payout | `9ySvwUnaS63yth22GucnB4fLYzr9KsAqugxP7SioeNG7` |
+| Farm | Stake LP, earn USDC from protocol revenue | `GF92Y5n8YmRNboqhZpr5cLx9gq2516rdZETHP9QAefFP` |
+| Earn | One tap vaults over share pools and farms | `EoPPTari2qAxrg2EZGDRWMie2UCBzKEKJvJwLM4ZqWpR` |
+| Lend | Borrow USDC against coupons | `AaUBb6jigB8uEHhr6VJER5DQBRRZPsiZaqet7fwec2H` |
+| Desk | Limit, TWAP and recurring orders on the pools | `4P61LXcsAz7rGiinUPJY9hhc58PUpZAGWTwScnREzimL` |
+| Floor | Dividend Floor cover | `2phh7ZLPS5GRdyXZmE9RpsrWdgoAD61nQUg7NYMr1Tcp` |
+| Perps | USDC margined perpetuals | `FBwcLHjTVrhZZkyntCqDAEqe4mq6RrRBhYY3xuWbaLNg` |
+| Prediction AMM (pm-AMM by PREDICT) | Prediction market pools, an Anchor program | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` |
+
+## Mints and shared accounts
+
+<Facts rows={[
+  ['Test USDC (6 decimals)', 'AsGSH7q37BC9Zd8P7iUxtka64dv9LimCJVysSeTZE7av'],
+  ['Prediction collateral, mUSDC', '3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ'],
+  ['Admin and upgrade authority', '9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV'],
+  ['Stoq Resolver (creates and settles prediction markets)', 'CKhG6skXC8ezBGMKWnpK4Dfn2Qx1mdAkEGVSqKuZ91u3'],
+  ['Resolver mUSDC account (receives the creator fee)', '573DG7JQLbUd7yBwTffhju5VpunGzn7insL6HAkG4hre'],
+  ['Vault rent payer (pays rent for coupon positions)', 'CoXG2GgThVv3JB4aufM32RCgUaqFi8bEELgfU8mVMAdK'],
+  ['Perps keeper', '7WFRcBsFwAxDKKV9FU5SHUZR5afB3m5ygjTNqbmQ5mwG'],
+  ['Lend keeper', '7Eje7PKMdZwPJvPKgEseSywjHerwCY5rNixhCRbpUo4'],
+  ['Term keeper', '9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV'],
+  ['Floor config', '5RhmvEhTM5BKtYEArAA6szTBBDTr1FXq8vhTZoMg3t4h'],
+  ['Floor reserve vault', 'ET2MpieAFNmtHjKeZsu55Fwgk1DUfeKCQn7nkfVCsCwv'],
+  ['Pyth receiver (mainnet and devnet)', 'rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ'],
+  ['Pyth push oracle on mainnet', 'pythWSnswVUd12oZpeFP8e9CVaEqJg25g1Vtc2biRsT'],
+]} />
+
+## Perps market
+
+<Facts rows={[
+  ['SOL-PERP market', 'FwQakgF8aEhCK57ahKuuub9AJq6T9CEw6wLvFSdPyb6C'],
+  ['Pyth SOL/USD account', '7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE'],
+  ['Collateral', 'The test USDC mint above'],
+]} />
+
+## Assets
+
+Nine xStocks have a test deployment. Each has a test xStock mint, a share (`p`) mint, a coupon (`d`) mint with the vault as its transfer hook, and LP mints for each pool. Open an asset for its addresses.
+
+<Accordions>
+<Accordion title="SPYx (S&P 500)">
+<Facts rows={[
+  ['Real mainnet xStock mint', 'XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W'],
+  ['Test xStock', '96knLtNNoMBPi9sWZusf1sTUXiVudedfTQhjAuWAnB71'],
+  ['Share p', 'FkYwmoZJhh1WbUpigjfb35jWL3C94U3iEiJzg3wMkXDp'],
+  ['Coupon d (transfer hook)', 'G913rrzqhLYq4KLuczwQHo1wAdZ95dch3Yc7kmrdF7es'],
+  ['Share pool LP', '2ag9VrVfiu74cgohM5wUJjy9zRPGFggEw6P2Pk9PAJhZ'],
+  ['Coupon pool LP', '4jxyzWKba6zjKKVWj9jcyEG4YqpXnJn6D3khb2TqLVbx'],
+  ['Fixed yield pool LP', 'HVi7rpQzbd2JnXXdvUesZPkyPbMob5hbRr1suqM7iaN5'],
+]} />
+</Accordion>
+<Accordion title="MSFTx (Microsoft)">
+<Facts rows={[
+  ['Real mainnet xStock mint', 'XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX'],
+  ['Test xStock', '5T2VsWf2BkDjmr359yTDxAAByEBq3Xny9NKnNK2CRV3e'],
+  ['Share p', 'J1hWYtkHGTFShCCimP5FtjFwvrsZ1R1SXR688oibNoAz'],
+  ['Coupon d (transfer hook)', '6XtHqgGAYUY5Z6XZYpicxJrKeiGEkLo6sHJXkMCoptJJ'],
+  ['Share pool LP', 'ExxEAFqvhtGDbzqGF2uN6VmVX8K2ibw8F5bTV5Dn4E76'],
+  ['Coupon pool LP', '8UWxX2yHneUSVkAEsP6nkaW7LfQbDUuWXcpuKngUyDVd'],
+  ['Fixed yield pool LP', '7C47Yq43EoWTGJCJxF5Kf9roiTV8wMXGRCvqnR43VJpd'],
+]} />
+</Accordion>
+<Accordion title="QQQx (Nasdaq 100)">
+<Facts rows={[
+  ['Real mainnet xStock mint', 'Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ'],
+  ['Test xStock', '5xUMDjroCYSQPdSQRRG4XUsUMCA5MFncfnkKxDSjQGVm'],
+  ['Share p', '3mNhgBx9QLt89AZ7Swd1nMK1MTKHJqPpgqVSJqVm7TMQ'],
+  ['Coupon d (transfer hook)', 'FLtWguaUWRi9fYu1opCtNydNgBzRo8WSNxg6io3ZK5g6'],
+  ['Share pool LP', 'FBCwWxd7LMHh6e8UQTKXukKr8JCcQ3sVt8ESVMuAbqii'],
+  ['Coupon pool LP', '75FkmqGaZqBCVEUeYVgZGMJus8USvtNF8UmJUdqzVLV8'],
+  ['Fixed yield pool LP', '7aSVzwnosHcJ9FjNviVfPfeVr4qTFj9fTa48k6vHck6t'],
+]} />
+</Accordion>
+<Accordion title="AAPLx (Apple)">
+<Facts rows={[
+  ['Real mainnet xStock mint', 'XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp'],
+  ['Test xStock', '5Xq2CBi8P2WKuVKPDjw9jmb12qh2N1SMkF3Bkptpf6Xd'],
+  ['Share p', '3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym'],
+  ['Coupon d (transfer hook)', '8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm'],
+  ['Share pool LP', 'DrBVZHeihS4QhATvXYZWK8WnWSaxiW7Y9dksJZLm8JTG'],
+  ['Coupon pool LP', 'DCD61jDRUFUTCvrpRbJoQks1FCD6YpKiHa8VTJ29rXsi'],
+  ['Fixed yield pool LP', '2s99fd8AVwjmAidgPSTFM2xSzhyXVi7c4VLGRdvCUtK2'],
+]} />
+</Accordion>
+<Accordion title="METAx (Meta)">
+<Facts rows={[
+  ['Real mainnet xStock mint', 'Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu'],
+  ['Test xStock', 'GC15HG6fiK5F5PWkbY8ofWtMHgzG21moe5Fox6G1enXr'],
+  ['Share p', 'CpZ5tKeftroHLNQDVj9gupnikBZSs3gh158GiySpSuzM'],
+  ['Coupon d (transfer hook)', 'HHCu4JJME7Jr9m1abV5uyd851dPuXtfGu2aMotoM7fD8'],
+  ['Share pool LP', 'H27Tzsy4H633vkPBxP5iSjfMEtGMBD1djF1styGsgfd2'],
+  ['Coupon pool LP', '9XujW99dX4wvKYdpipc6N36bXR6jQqs9fyhxsZQExRa9'],
+  ['Fixed yield pool LP', '4xo9ttPTtvgAWQSTyvVdkfJJH9dTH5A7iDu99z9kdTEb'],
+]} />
+</Accordion>
+<Accordion title="GOOGLx (Alphabet)">
+<Facts rows={[
+  ['Real mainnet xStock mint', 'XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN'],
+  ['Test xStock', '3gzcegf2dG6pTqXLEqMRZgsKcHGgHiN7uq4UAKq9MxF4'],
+  ['Share p', 'BAPAkwLjWx1Mrptjt9h8k7n9D3HyFVLfcxySFVV2wh8c'],
+  ['Coupon d (transfer hook)', 'A5hbU8tWWXkn3XZ2FnKkT4JnxfkDySE4VQgo3cXAqbGv'],
+  ['Share pool LP', '3XgXKLPgsKj3CSARscjt4sBbarVx3ZNAUDTKa1DpEx34'],
+  ['Coupon pool LP', '9xA1tTPAKK2RfBL6DN3U4Wb1ZXAysVA7i79oZ7jWGSf9'],
+  ['Fixed yield pool LP', 'ANjQfrYaZPtkRhevvqHD2fYJrPZrBaNgWxrDRibk6K36'],
+]} />
+</Accordion>
+<Accordion title="NVDAx (NVIDIA)">
+<Facts rows={[
+  ['Real mainnet xStock mint', 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh'],
+  ['Test xStock', 'DYrg2zwrCRnKQvusqYp8neHUjaqX379wQbk8XTTa5naE'],
+  ['Share p', 'D4yWfiUzxxiQzC2SU3fMdsnY9Lt3kmjoHtvvE6z1sCx3'],
+  ['Coupon d (transfer hook)', 'Bj9kXFp2xqu6n526oYwQCDEGH7dw38h4PXcfXsawrPg9'],
+  ['Share pool LP', '3x6i9cLhxeLzoSijxmPjyDZBFXWvUQGL3tz8AonbBEmt'],
+  ['Coupon pool LP', '8fgcZNHu86m2DXFEuNSZiyWe96TNMEfmcrWXaxnVh2Sv'],
+  ['Fixed yield pool LP', '4grJLGH8XindqzK22Rjvx5e6opmBTc2nWLKJ1wQCPrXQ'],
+]} />
+</Accordion>
+<Accordion title="TSLAx (Tesla)">
+<Facts rows={[
+  ['Real mainnet xStock mint', 'XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB'],
+  ['Test xStock', '4unjS23PM92iQiCoCH5wcWAhaVGnHcMydpBcKweuaQ8z'],
+  ['Share p', '3EEKFJCFCb3XeXhtwbcpShyW6b6fgHvvcjfpCwbiFCHK'],
+  ['Coupon d (transfer hook)', 'D1TJaKyuMGJuc2wwR8c2SaLzUJJSmNZNY7ZFjMWnsFUJ'],
+  ['Share pool LP', 'E6M5efqjUi4RrQRXEGfSAUuEVfbkDqcxE3gXXRdok7V2'],
+  ['Coupon pool', 'None (no dividend in the last 12 months)'],
+]} />
+</Accordion>
+<Accordion title="AMZNx (Amazon)">
+<Facts rows={[
+  ['Real mainnet xStock mint', 'Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg'],
+  ['Test xStock', 'BWnSKZ2eTDRkogDQ6vwH9qFeQ4tsXXhPB6DUjxnbcCdn'],
+  ['Share p', '4tVJUVksj5iyeKsdFmuTSn8Xw6ogVVnQv2r1rZF3praw'],
+  ['Coupon d (transfer hook)', '8yZfsy1NzK6ddem2bRR6saZsavkVcYAEJ4558upHHuva'],
+  ['Share pool LP', '5qQSX5EtJzRwPyDraSuwfV1BLn8Gx2n2VS12broraZAV'],
+  ['Coupon pool', 'None (no dividend in the last 12 months)'],
+]} />
+</Accordion>
+</Accordions>
+
+The short maturity test market used by the verification scripts is hidden in the app.
+
+## Account seeds
+
+Each program owns accounts at program derived addresses. The seeds are:
+
+| Program | Account | Seeds |
+|---|---|---|
+| Vault | config | `config` |
+| Vault | auth (mint and multiplier authority) | `auth` |
+| Vault | market | `market` plus the xStock mint |
+| Vault | position, one per coupon token account | `pos` plus market plus the coupon token account |
+| Vault | rent payer | `payer` |
+| Vault | hook account list | `extra-account-metas` plus the coupon mint |
+| Market | config | `config` |
+| Market | pool, one per share and coupon mint | `pool` plus the mint |
+| Term | pool, one per coupon | `tpool` plus the coupon mint |
+| Farm | config | `config` |
+| Farm | farm, one per LP mint | `farm` plus the LP mint |
+| Farm | stake, one per staker per farm | `stake` plus the farm plus the owner |
+| Earn | config | `config` |
+| Earn | vault, one per LP mint | `vault` plus the LP mint |
+| Earn | position | `pos` plus the vault plus the owner |
+| Lend | config | `config` |
+| Lend | auth (owns the pool USDC account) | `auth` |
+| Lend | market, one per coupon | `lmarket` plus the coupon mint |
+| Lend | oracle | `oracle` plus the lend market |
+| Lend | loan | `loan` plus the market plus the owner |
+| Lend | escrow, one per loan | `esc` plus the loan |
+| Lend | lender | `lender` plus the owner |
+| Floor | config | `config` |
+| Floor | auth (vault token account owner) | `auth` |
+| Floor | vault (USDC reserve) | `vault` |
+| Floor | series, one per xStock mint | `series` plus the xStock mint |
+| Floor | cover | `cover` plus the owner plus a nonce |
+| Faucet | faucet (test mint authority) | `faucet` |
+| Faucet | drip (cooldown record) | `drip` plus the mint plus the user |
+
+<Callout type="warn">
+Every address on this page is a devnet test deployment. Do not send real assets to any of them.
+</Callout>

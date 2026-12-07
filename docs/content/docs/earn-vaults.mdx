@@ -1,0 +1,67 @@
+---
+title: Earn vaults
+description: One tap deposit that zaps into a pool, stakes the LP in its farm, and compounds the rewards.
+---
+
+<Status items={['Share pools only', 'Performance fee 0 today', 'Keeper compounds daily']} />
+
+## What an Earn vault does
+
+An Earn vault turns three steps into one. You deposit a single token, USDC or the pool's share token, and the vault:
+
+1. **Zaps** it into the pool: it swaps exactly the amount that balances the two sides, then adds liquidity.
+2. **Stakes** the LP in the pool's [Farm](/docs/farms).
+3. Books your **vault shares**.
+
+All three happen in one transaction. There are nine vaults, one for each share (`p`) pool: SPYx, MSFTx, QQQx, AAPLx, METAx, GOOGLx, NVDAx, TSLAx and AMZNx.
+
+<Callout type="info" title="Why only share pools">
+Coupon (`d`) pools need per account coupon settlement and the transfer hook, which a pooled vault account cannot settle fairly per depositor. Coupon pools stay direct LP and farm only.
+</Callout>
+
+## The zap
+
+To balance a USDC deposit `a` into a pool with reserve `r` of USDC, the vault swaps just enough to hold both sides at the pool ratio. With the 0.30% fee, that swap amount is:
+
+<Formula>s = (sqrt(r × (r × 3988009 + a × 3988000)) − 1997 × r) / 1994</Formula>
+
+The minimum zap is 0.001 USDC (1,000 base units). Only the amounts an instruction brought are used, with balances measured before and after, so stray dust or donations in the vault are never zapped.
+
+## Compounding
+
+A keeper calls **harvest** on the daily cron. It claims the farm's streamed USDC, takes the configured performance fee, zaps the rest back into LP and restakes it.
+
+- The keeper quotes a **minimum LP** off chain right before sending: the zapped USDC at the pool's LP price, less 2%. If the pool has moved against it, the harvest fails with a slippage error instead of compounding at a bad price.
+- Only the admin or the vault's registered keeper can harvest. A keeper key can do nothing else.
+- Pool trading fees need no harvest. They stay inside the pool and raise what every LP token redeems for.
+
+## Share price
+
+<Formula note="Shares are priced in LP, and the LP itself is worth more as pool fees accrue.">{`share price (in LP)  = total LP / total shares
+share price (in USD) = share price in LP × LP value`}</Formula>
+
+The share price in LP rises only through harvests. APY shown on a vault is **realised from harvest history only**, never projected.
+
+### Deposits and withdrawals are fair
+
+New shares are priced at the vault's full value (NAV), which includes staked LP, pending farm USDC, and idle USDC valued in LP at the pool price. A deposit right before a harvest therefore cannot take rewards that other holders earned.
+
+Withdrawing burns your shares, unstakes, removes liquidity and pays you the token and USDC, plus your pro rata share of rewards not yet compounded.
+
+## Fees
+
+| Fee | Value |
+|---|---|
+| Performance fee | **0 by default.** The admin can set it per vault, with a hard cap of 20% (2,000 bps) |
+| Pool trading fee | 0.30%, inside the pool |
+| Deposit and withdraw | No Stoq fee |
+
+If the fee account cannot receive tokens, the fee is skipped, so a closed or frozen account can never block a harvest.
+
+## Devnet check
+
+A devnet run on Dec 4 deposited 50 USDC into the AAPL share vault (the vault swapped half, added liquidity and staked), then harvested real farm rewards. The share price moved from 1.0 to about 1.19999 LP per share. Every signature is in the proof file.
+
+<Callout type="warn">
+An Earn vault carries the same impermanent loss as providing liquidity directly (see [Pools](/docs/pools)).
+</Callout>

@@ -1,0 +1,107 @@
+---
+title: Brand
+description: The Stoq palette with hex values, type, the Strata motif, and how to use the logo.
+---
+
+<Status items={['Solana purple #9945FF', 'Strata bands', 'Dark first']} />
+
+## The idea
+
+Stoq looks like an order book. The logo is a Q built from stacked bars with a tail that steps up like a rising book. The same stepped shape, called **Strata**, shows up in the app as terraced depth bands. The accent is **Solana purple `#9945FF`**, used sparingly on deep violet surfaces with glass depth.
+
+## Palette
+
+<Facts rows={[
+  ['Solana purple (accent)', '#9945FF'],
+  ['Purple, lighter', '#B57CFF'],
+  ['Purple, tail and edge', '#C9A2FF'],
+  ['Up and positive (lavender)', '#D4BBFF'],
+  ['Background', '#0E0820'],
+  ['Background, raised', '#120A28'],
+  ['Surface', '#170E30'],
+  ['Surface 2', '#1D1239'],
+  ['Surface 3', '#251843'],
+  ['Text', '#F3ECFF'],
+  ['Text, dim', '#A894C3'],
+  ['Share token', '#A28DBF'],
+  ['Stocks', '#7AB8FF'],
+  ['Crypto', '#5EC8E5'],
+  ['Warning', '#F5B544'],
+  ['Down and negative', '#FF5A6E'],
+]} />
+
+<div className="my-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+{[
+  ['#9945FF', 'Solana purple'],
+  ['#B57CFF', 'Purple light'],
+  ['#C9A2FF', 'Purple soft'],
+  ['#0E0820', 'Background'],
+  ['#170E30', 'Surface'],
+  ['#251843', 'Surface 3'],
+  ['#F3ECFF', 'Text'],
+  ['#FF5A6E', 'Down'],
+].map(([hex, name]) => (
+  <div key={hex} className="overflow-hidden rounded-[16px] border border-[rgba(218,204,238,0.16)]">
+    <div className="h-16" style={{ background: hex }} />
+    <div className="bg-[#170e30] px-3 py-2 text-[13px]"><div className="font-semibold text-[#f3ecff]">{name}</div><div className="font-mono text-[12px] text-[#b4a3cd]">{hex}</div></div>
+  </div>
+))}
+</div>
+
+The palette is violet and purple end to end. Positive moves use the lavender `#D4BBFF` and negative moves use the red `#FF5A6E`. Purple is the only accent, so keep it for actions, selection and emphasis.
+
+## Strata
+
+Strata draws order book depth as terraced bands. Bids terrace down into the spread from the left, asks terrace back up on the right. It is a brand motif and never carries market numbers.
+
+| Band | Bids (left) | Asks (right) |
+|---|---|---|
+| Back | `#3A1F6E` | `#2F1A57` |
+| Middle | `#5B2FA8` | `#4A2A86` |
+| Front | `#9945FF` | `#B892F0` |
+| Edge and spread line | `#C9A2FF` | `#C9A2FF` |
+
+Nine steps per side, three layers, a thin light edge on the back layer, and a spread line down the center. The small motif for empty states is three stacked rounded pills, each shorter than the one below.
+
+## Glass depth
+
+Surfaces use a lightly translucent violet fill, a 1 pixel border in a pale lavender at low opacity, a soft inner top highlight, and a background blur. Keep panels flat otherwise, and let a single purple glow sit behind the hero.
+
+## Type
+
+| Role | Typeface |
+|---|---|
+| Display and headings | Bricolage Grotesque |
+| Body and interface | Figtree |
+| Numbers, code and addresses | Martian Mono |
+
+Never set labels in uppercase.
+
+## Logo
+
+The logo has two parts: the **mark** (the stepped Q) and the **wordmark** (Stoq, with the q drawn in Solana purple). The mark can stand alone.
+
+<div className="my-6 grid gap-3 sm:grid-cols-2">
+  <div className="glass flex items-center justify-center rounded-[20px] p-8"><img src="/brand/stoq-combined.svg" alt="Stoq logo on dark" className="h-auto w-full max-w-[320px] rounded-[14px]" /></div>
+  <div className="flex items-center justify-center rounded-[20px] border border-[rgba(15,7,28,0.1)] bg-white p-8"><img src="/brand/stoq-combined-light.svg" alt="Stoq logo on light" className="h-auto w-full max-w-[320px] rounded-[14px]" /></div>
+</div>
+
+### Files
+
+| File | Use |
+|---|---|
+| [stoq-combined.svg](/brand/stoq-combined.svg) | Mark and wordmark on the deep violet background |
+| [stoq-combined-light.svg](/brand/stoq-combined-light.svg) | The same, for light backgrounds |
+| [stoq-wordmark.svg](/brand/stoq-wordmark.svg) | Wordmark alone |
+| [stoq-icon.svg](/brand/stoq-icon.svg) | App icon tile: the mark on the deep purple base |
+| [stoq-favicon.svg](/brand/stoq-favicon.svg) | Small sizes |
+| [stoq-logo.png](/brand/stoq-logo.png) | 800 by 266 PNG, as used in the sign-in window |
+| [stoq-icon-512.png](/brand/stoq-icon-512.png) | 512 by 512 PNG |
+
+### Usage
+
+- Use the dark logo on dark surfaces and the light logo on light ones. Do not place the dark version on a light background.
+- Keep the purple of the mark and of the q exactly `#9945FF`, with the tail in `#C9A2FF`.
+- Do not stretch, rotate, outline or add effects to the logo, and do not rearrange the bars.
+- Leave clear space around it at least equal to the height of one bar of the mark.
+- The Stoq name is written "Stoq" in running text. The full name is Stoq Finance.

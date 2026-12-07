@@ -1,0 +1,66 @@
+{
+  "docs-header": {
+    "banner": "/art/docs-header-banner.png",
+    "card": "/art/docs-header-card.png"
+  },
+  "coupons": {
+    "banner": "/art/coupons-banner.png",
+    "card": "/art/coupons-card.png"
+  },
+  "splits": {
+    "banner": "/art/splits-banner.png",
+    "card": "/art/splits-card.png"
+  },
+  "pools": {
+    "banner": "/art/pools-banner.png",
+    "card": "/art/pools-card.png"
+  },
+  "farms": {
+    "banner": "/art/farms-banner.png",
+    "card": "/art/farms-card.png"
+  },
+  "vaults": {
+    "banner": "/art/vaults-banner.png",
+    "card": "/art/vaults-card.png"
+  },
+  "fixed-yield": {
+    "banner": "/art/fixed-yield-banner.png",
+    "card": "/art/fixed-yield-card.png"
+  },
+  "loans": {
+    "banner": "/art/loans-banner.png",
+    "card": "/art/loans-card.png"
+  },
+  "pre-ipo": {
+    "banner": "/art/pre-ipo-banner.png",
+    "card": "/art/pre-ipo-card.png"
+  },
+  "dividend-floor": {
+    "banner": "/art/dividend-floor-banner.png",
+    "card": "/art/dividend-floor-card.png"
+  },
+  "copy-trading": {
+    "banner": "/art/copy-trading-banner.png",
+    "card": "/art/copy-trading-card.png"
+  },
+  "perps": {
+    "banner": "/art/perps-banner.png",
+    "card": "/art/perps-card.png"
+  },
+  "onboarding": {
+    "banner": "/art/onboarding-banner.png",
+    "card": "/art/onboarding-card.png"
+  },
+  "portfolio": {
+    "banner": "/art/portfolio-banner.png",
+    "card": "/art/portfolio-card.png"
+  },
+  "markets": {
+    "banner": "/art/markets-banner.png",
+    "card": "/art/markets-card.png"
+  },
+  "home-hero": {
+    "banner": "/art/home-hero-banner.png",
+    "card": "/art/home-hero-card.png"
+  }
+}

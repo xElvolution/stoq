@@ -1,0 +1,79 @@
+---
+title: Farms
+description: Stake LP tokens and earn a share of real protocol fees in USDC. Streamed over seven days. No token is printed.
+---
+
+<Status items={['Rewards paid in USDC', 'Streamed over 7 days', 'No token, no emissions']} />
+
+## What a farm is
+
+A farm lets you **stake the LP token of a pool** and earn a pro rata share of USDC. Farms exist for 16 pools: the share and coupon pool of each of SPYx, MSFTx, QQQx, AAPLx, METAx, GOOGLx and NVDAx, plus the TSLAx and AMZNx share pools.
+
+Rewards are **real protocol revenue**, never printed. Every reward unit is USDC that was transferred into the farm's reward vault, and the program can only pay out what the vault holds. The revenue sources are:
+
+| Source | What it is |
+|---|---|
+| Perps fees | Open and close fees on perps trades |
+| Liquidation fees | Fees on liquidated positions |
+| Prediction fees | Fees from prediction markets |
+| Floor premiums | Fees paid for Dividend Floor cover |
+
+<Callout type="info" title="No token staking">
+There is no Stoq token, so there is no token staking pool and no boosted farm today. Each stake carries a **boost weight** of 1x. It is reserved so that a future governance token could raise a staker's weight without moving any positions.
+</Callout>
+
+## How rewards reach you
+
+<Steps>
+<Step>
+
+### Stake
+
+Add LP tokens to a farm. Your reward weight equals the amount you staked.
+
+</Step>
+<Step>
+
+### A sweep arrives
+
+A keeper sweeps measured revenue into the farm. The farm does not credit stakers at once. It releases the sweep, plus anything still streaming, **linearly over 7 days**.
+
+</Step>
+<Step>
+
+### Claim
+
+Your reward accrues every second in proportion to your share of the farm. Claim any time. Staking, unstaking and claiming first bring the stream up to date.
+
+</Step>
+</Steps>
+
+### Why streaming
+
+Staking just before a sweep and leaving right after earns only the seconds you were actually staked. Nobody can sandwich a sweep. Seconds that pass with nothing staked are held as undistributed and streamed again over a new period once someone stakes, so no swept USDC is ever stranded. A sweep that happens while nobody is staked is restreamed, not handed to the next staker in one lump.
+
+<Formula note="The farm keeps acc, the USDC raw per unit of weight (scaled by 1e12). Rewards are accounted in the same way as the MasterChef contracts.">claimable = weight × acc / 1e12 − debt + pending</Formula>
+
+## The rate you see
+
+The rate shown on a farm is **historical**. It is the USDC actually distributed over the last 30 days against what is staked now. With no distributions, or with nothing staked, the rate is 0.00%. The keeper routes exactly what it measures from program logs, never a projected figure.
+
+On Dec 4, the devnet check measured the AAPL share farm's last 30 days of revenue at 4.8192 USDC in perps fees and 10 USDC in liquidation fees across 10 trades, and every transaction signature behind those figures is in the proof file.
+
+## Using farms
+
+- **Stake and unstake** from the farm page. Unstake any time, with no lock.
+- **Claim** pays the USDC you have earned.
+- Your **pending** reward survives an unstake and a restake.
+
+If you would rather not manage this, an [Earn vault](/docs/earn-vaults) stakes for you and compounds the rewards.
+
+## Security properties
+
+- Each farm's stake and reward vaults must be its own associated token accounts.
+- A pre-funded address cannot block creating a stake account.
+- The rate and period are enforced by the program, not the app.
+
+<Callout type="warn">
+Farm rewards depend on protocol revenue, which depends on trading volume. A quiet week pays little. Providing liquidity still carries impermanent loss (see [Pools](/docs/pools)).
+</Callout>

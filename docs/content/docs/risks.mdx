@@ -1,0 +1,77 @@
+---
+title: Risks
+description: What can go wrong with Stoq, in plain words, and the limits the programs enforce.
+---
+
+<Status items={['Devnet build', 'Test tokens only', 'Not financial advice']} />
+
+Stoq is built so that most risks are limited by the programs themselves. Some risks cannot be removed by code. This page lists both.
+
+## Today's status
+
+Everything except the mainnet swaps (spot and Pre-IPO) uses **test tokens on Solana devnet.** Nothing in the vault, pools, farms, vaults, loans, covers, perps or predictions can lose real money today. The Pre-IPO and spot swaps run through Jupiter on mainnet and spend real USDC.
+
+Other devnet limits to know about:
+
+- Devnet Pyth stopped pushing the xStock feeds some time ago, and Hermes now needs an API key. So xStock perps wait for a key and a price pusher, SPYx and QQQx have no devnet Pyth account (loans against them are off), and prediction settlement may rely on the TWAP fallback.
+- The keeper copies mainnet multipliers onto the devnet xStocks **once a day**, because of the cron limit on the hosting plan.
+- The app currently ships in dark mode only.
+
+## Risks by feature
+
+<Accordions>
+<Accordion title="Coupons and splits">
+A coupon pays only if the company pays its dividend. If it does not, the coupon expires at zero. Pool prices move with demand and can sit below fair value. If you sell a coupon, you give up that dividend, including any raise.
+</Accordion>
+<Accordion title="Pools and farms">
+Impermanent loss: if the price moves, you end up with more of the side that fell, and fees do not always cover it. Farm rewards come from real protocol revenue, so a quiet week pays little, and the displayed rate is historical.
+</Accordion>
+<Accordion title="Earn vaults">
+Same impermanent loss as providing liquidity. The vault's APY is realised from harvest history only and says nothing about the future.
+</Accordion>
+<Accordion title="Fixed yield">
+The yield only locks if the projected dividends are paid. Projections come from each stock's history, and companies can change or skip a dividend. Selling early gives up part of the payout.
+</Accordion>
+<Accordion title="Loans">
+Borrowing carries liquidation risk. If your coupon falls, or a dividend is skipped, your health can fall below 1.00. A liquidator can then repay up to half your debt and take your coupons plus a 5% bonus. If nothing is left to seize, the shortfall is shared by lenders. With no fresh, verified Pyth price, borrowing and collateral withdrawals stop.
+</Accordion>
+<Accordion title="Dividend Floor">
+The fee is spent up front, and you get nothing back if the dividend is at or above your floor. Payouts come only from the reserve, and the program refuses covers it cannot back. The share price used to value the dividend is posted by Stoq's keeper, inside limits the program enforces.
+</Accordion>
+<Accordion title="Perps">
+Leverage can liquidate a position and lose all of its margin. Funding can cost you. Stock perps are close only while the US session is closed, so you may not be able to add risk or move margin on weekends. A wide Pyth confidence band widens your fill, and a very wide one pauses trading.
+</Accordion>
+<Accordion title="Predictions">
+A market can end with no immediate result: the resolver reads Pyth first, then a strict TWAP, and otherwise waits. A losing share is worth zero. Few trades means prices can jump on small orders.
+</Accordion>
+<Accordion title="Pre-IPO">
+A pre-IPO token is not a share. You get no votes, dividends or company information. You can lose everything you put in. Markets are thin. The issuer can change the transfer fee or freeze the token. Transactions cannot be reversed. These swaps use real funds.
+</Accordion>
+<Accordion title="Copy trading">
+Copying a portfolio is a one-time copy. Past holdings say nothing about future payouts. A paper copy is not a promise: a live copy would fill at different prices and can lose more than shown.
+</Accordion>
+</Accordions>
+
+## Known gaps in the programs
+
+- The rent payer account that opens coupon positions on transfer can be drained by dust transfers to fresh accounts. Each one costs the sender more in token account rent than it drains, and an empty payer only delays a position until the receiver's first claim. That empty-payer path was reviewed in code, but not exercised on chain.
+- A token account owner change moves the coupon position with the account. That is intended, but the app does not surface it.
+- The Pyth price feeds Stoq reads can be stale on devnet (see above).
+
+## Security work
+
+A security audit of the programs and the app was done on Dec 4. It covered the vault and its transfer hook, the market, the perps program, the prediction integration, the floor program and the web app, with a review of the pools and loans work. The fixes that followed are written up in the repository with a regression test for each finding. Examples:
+
+- Pool and fixed yield reserves must be the pool's own associated token accounts, which closed a critical hole where a substituted reserve could pay out.
+- Fixed yield term updates are bounded in size and spacing, so a keeper cannot swing a price.
+- Farm rewards stream over seven days, so nobody can stake just before a sweep and leave.
+- Earn harvests are limited to a keeper with a minimum LP quote, so they cannot be sandwiched.
+- Lending prices are anchored to Pyth with a cap, a depth limit, and a risk price that moves at most 10% an hour.
+- Perps use monotonic Pyth prints, so nobody can choose an older verified price from inside the age window.
+- Keeper and alert secrets are compared in constant time.
+
+An audit lowers risk, it does not remove it. Programs are upgradeable on devnet, and the admin can pause new borrowing and set parameters inside on-chain bounds. The admin cannot move user funds from the lending program.
+
+<Callout type="warn" title="Not financial advice">
+Stoq is software. Nothing in these docs recommends a trade. Use test tokens until a mainnet launch is announced.
+</Callout>

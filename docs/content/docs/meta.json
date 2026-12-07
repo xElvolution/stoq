@@ -1,0 +1,27 @@
+{
+  "title": "Stoq docs",
+  "pages": [
+    "---Start here---",
+    "index",
+    "wallet-and-sign-in",
+    "onboarding",
+    "---Trade---",
+    "coupons-and-splits",
+    "markets-and-perps",
+    "predictions",
+    "---Earn and borrow---",
+    "pools",
+    "farms",
+    "earn-vaults",
+    "fixed-yield",
+    "loans",
+    "dividend-floor",
+    "---Discover---",
+    "pre-ipo",
+    "copy-trading",
+    "---Reference---",
+    "risks",
+    "brand",
+    "program-addresses"
+  ]
+}
