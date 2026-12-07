@@ -1,0 +1,40 @@
+# dependencies and build
+node_modules
+.next
+.next-*/
+.cache/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# env and secrets
+.env
+.env.*
+!.env.example
+.keys/
+*.pem
+*keystore*
+*.key
+
+# local deploy artifacts
+.deploy/localnet*
+.deploy/devnet-*
+.deploy/*.localnet.json
+
+# program build artifacts
+program/target/
+program/tests-perps/target/
+program/local-price-feed/target/
+program/tests-farm/target/
+program/tests-earn/target/
+program/tests-term/target/
+program/tests-floor/target/
+program/pro/target/
+
+# qa screenshot folders
+qa/
+qa-*/
+shots/
+screenshots/
+
+AGENTS.md

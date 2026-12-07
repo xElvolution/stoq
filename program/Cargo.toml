@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/common", "programs/coupon_vault", "programs/coupon_market", "programs/coupon_faucet", "programs/coupon_perps", "programs/coupon_floor", "programs/coupon_farm", "programs/coupon_earn", "programs/coupon_term"]
+
+[workspace.dependencies]
+solana-program = "2.2"
+coupon_common = { path = "crates/common" }
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+opt-level = 3
+
+[profile.release.package.coupon_floor]
+opt-level = "z"
