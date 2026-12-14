@@ -98,7 +98,7 @@ export function GapRuleList({ rows, symbol }: { rows: PlumbRow[]; symbol?: strin
   const mine = symbol ? gaps.filter((g) => g.symbol === symbol) : gaps;
   if (!mine.length) return null;
   return (
-    <ul className="divide-y divide-line">
+    <ul className={"divide-y divide-line" + (symbol ? " mt-3 border-t border-line" : "")}>
       {mine.map((g) => {
         const r = rows.find((x) => x.symbol === g.symbol);
         return (

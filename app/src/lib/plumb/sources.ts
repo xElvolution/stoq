@@ -3,11 +3,11 @@ import "server-only";
 // and every failure is logged here and never shown raw to a user.
 
 const CG_KEY = process.env.COINGECKO_API_KEY?.trim() || "";
-const CG_DEMO_KEY = process.env.COINGECKO_DEMO_API_KEY?.trim() || "";
+const CG_FREE_KEY = process.env.COINGECKO_FREE_API_KEY?.trim() || "";
 
-export const CG_MODE: "pro" | "keyed" | "public" = CG_KEY ? "pro" : CG_DEMO_KEY ? "keyed" : "public";
+export const CG_MODE: "pro" | "keyed" | "public" = CG_KEY ? "pro" : CG_FREE_KEY ? "keyed" : "public";
 const CG_BASE = CG_KEY ? "https://pro-api.coingecko.com/api/v3" : "https://api.coingecko.com/api/v3";
-const CG_HEADERS: Record<string, string> = CG_KEY ? { "x-cg-pro-api-key": CG_KEY } : CG_DEMO_KEY ? { "x-cg-demo-api-key": CG_DEMO_KEY } : {};
+const CG_HEADERS: Record<string, string> = CG_KEY ? { "x-cg-pro-api-key": CG_KEY } : CG_FREE_KEY ? { "x-cg-demo-api-key": CG_FREE_KEY } : {};
 // Without a paid key the onchain endpoints are served by GeckoTerminal, Coingecko's onchain API, under the same paths.
 export const ONCHAIN_MODE: "pro" | "public" = CG_KEY ? "pro" : "public";
 const ONCHAIN_BASE = CG_KEY ? "https://pro-api.coingecko.com/api/v3/onchain" : "https://api.geckoterminal.com/api/v2";
