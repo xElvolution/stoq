@@ -125,7 +125,7 @@ export async function phxMarkets(): Promise<PhxMarket[]> {
   });
 }
 
-export async function phxBook(symbol: string, depth = 14): Promise<PhxBook> {
+export async function phxBook(symbol: string, depth = 40): Promise<PhxBook> {
   const b = await cached<{ slot: number; bids: [number, number][]; asks: [number, number][] }>(`/v1/view/orderbook/${encodeURIComponent(symbol)}`, 1_000);
   return { slot: b.slot, bids: b.bids.slice(0, depth), asks: b.asks.slice(0, depth) };
 }

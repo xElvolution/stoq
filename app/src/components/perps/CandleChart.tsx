@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { units } from "@/lib/format";
 
 export interface PerpCandle {
@@ -32,17 +32,42 @@ export function CandleChart({
   symbol,
   source,
   showMa = true,
+  fill = false,
 }: {
   candles: PerpCandle[];
   symbol: string;
   source: string;
   showMa?: boolean;
+  /** desktop only: stretch the plot to the height of its parent instead of the fixed plot height */
+  fill?: boolean;
 }) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const plotRef = useRef<HTMLDivElement | null>(null);
+  const [plotBox, setPlotBox] = useState<{ w: number; h: number } | null>(null);
+
+  useEffect(() => {
+    if (!fill) return;
+    const el = plotRef.current;
+    if (!el) return;
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => {
+      const r = el.getBoundingClientRect();
+      setPlotBox(mq.matches && r.width > 0 && r.height > 0 ? { w: r.width, h: r.height } : null);
+    };
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    mq.addEventListener("change", update);
+    update();
+    return () => {
+      ro.disconnect();
+      mq.removeEventListener("change", update);
+    };
+  }, [fill]);
 
   const w = 760;
-  const h = 300;
+  // when stretched, match the viewBox aspect to the box so the plot fills it without letterboxing or distortion
+  const h = plotBox ? Math.max(200, Math.round((w * plotBox.h) / plotBox.w)) : 300;
   const padL = 10;
   const padR = 54;
   const padT = 18;
@@ -85,7 +110,7 @@ export function CandleChart({
   };
 
   return (
-    <div className="relative select-none">
+    <div className={fill ? "relative select-none lg:flex lg:h-full lg:flex-col" : "relative select-none"}>
       {/* Compact OHLC + MA7 / MA14 / MA28 Readout Bar */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line/60 bg-bg/30 px-3 py-1.5 text-[10px] font-mono">
         {active && (
@@ -114,7 +139,7 @@ export function CandleChart({
         <span className="ml-auto text-faint hidden sm:inline">{symbol} · {source}</span>
       </div>
 
-      <div className="relative">
+      <div ref={plotRef} className={fill ? "relative lg:min-h-0 lg:flex-1" : "relative"}>
         {/* Floating OHLCV Tooltip Card on Scrub/Tap */}
         {hoverIdx !== null && active && (
           <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 w-44 rounded-lg border border-white/15 bg-[#120922]/95 p-2 text-[10px] font-mono shadow-xl backdrop-blur-md">
@@ -162,7 +187,7 @@ export function CandleChart({
         <svg
           ref={svgRef}
           viewBox={`0 0 ${w} ${h}`}
-          className="h-[225px] w-full touch-pan-y overflow-visible sm:h-[290px]"
+          className={fill ? "h-[225px] w-full touch-pan-y overflow-visible sm:h-[290px] lg:absolute lg:inset-0 lg:h-full" : "h-[225px] w-full touch-pan-y overflow-visible sm:h-[290px]"}
           onPointerDown={(e) => handleScrub(e.clientX)}
           onPointerMove={(e) => {
             if (e.pointerType === "mouse" || e.buttons > 0) handleScrub(e.clientX);

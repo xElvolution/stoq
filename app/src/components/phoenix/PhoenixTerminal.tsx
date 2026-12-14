@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { useWallet } from "@/lib/wallet";
@@ -95,14 +95,14 @@ export default function PhoenixTerminal() {
   const fundIn = 3_600_000 - (now % 3_600_000);
 
   const chart = (
-    <div className="panel overflow-hidden">
+    <div className="panel overflow-hidden lg:flex lg:h-full lg:flex-col">
       <div className="flex items-center justify-between border-b border-line px-2 py-1.5">
         <div className="flex gap-0.5">
           {TFS.map((t) => <button key={t} aria-pressed={tf === t} onClick={() => setTf(t)} className={`num h-8 rounded-full px-3 text-[12px] font-semibold ${tf === t ? "bg-ink text-bg" : "text-dim hover:text-ink"}`}>{t}</button>)}
         </div>
         <span className="hidden text-[10px] text-faint sm:inline">Phoenix candles · MA 7 / 14 / 28</span>
       </div>
-      {rows && rows.length > 1 ? <CandleChart candles={rows} symbol={`${m.symbol}-PERP`} source="Phoenix" /> : <div className="flex h-[300px] items-center justify-center text-xs text-dim">{rows ? "No candles for this window" : "Loading candles…"}</div>}
+      {rows && rows.length > 1 ? <CandleChart candles={rows} symbol={`${m.symbol}-PERP`} source="Phoenix" fill /> : <div className="flex h-[300px] items-center justify-center text-xs text-dim lg:h-auto lg:min-h-[300px] lg:flex-1">{rows ? "No candles for this window" : "Loading candles…"}</div>}
     </div>
   );
 
@@ -152,7 +152,7 @@ export default function PhoenixTerminal() {
   );
 
   return (
-    <div className="space-y-2.5 pb-28 lg:pb-0">
+    <div className="phx-terminal space-y-2.5 pb-4 lg:pb-0">
       {header}
       <div className="ap">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 lg:flex lg:items-start lg:gap-8">
@@ -182,20 +182,20 @@ export default function PhoenixTerminal() {
       </div>
 
       <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_280px_340px]">
-        <div className="min-w-0 space-y-2.5">
-          <div className={mview === "chart" ? "" : "hidden lg:block"}>{chart}</div>
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <div className={mview === "chart" ? "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col" : "hidden lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"}>{chart}</div>
           <div className={`lg:hidden ${mview === "book" ? "" : "hidden"}`}><Book book={live?.book ?? null} m={m} /></div>
           <div className={`lg:hidden ${mview === "trades" ? "" : "hidden"}`}><Trades fills={live?.fills ?? null} m={m} /></div>
           <div className={`lg:hidden ${mview === "info" ? "" : "hidden"}`}><Contract m={m} /></div>
           {tabsEl}
         </div>
-        <div className="hidden min-w-0 space-y-2.5 lg:block">
+        <div className="hidden min-w-0 lg:flex lg:flex-col">
           <Depth book={live?.book ?? null} fills={live?.fills ?? null} m={m} />
         </div>
-        <div className="hidden space-y-2.5 lg:block">
+        <div className="hidden lg:flex lg:flex-col lg:gap-2.5">
           <div className="panel p-3">{ticket("buy")}</div>
           <AccountCard acct={acct} wallet={wallet} onFunds={setFunds} />
-          <Contract m={m} />
+          <Contract m={m} stretch />
         </div>
       </div>
 
@@ -221,6 +221,34 @@ export default function PhoenixTerminal() {
 /** desktop middle column: the book and the tape share one panel, like the Stoq perps quotes panel */
 function Depth({ book, fills, m }: { book: PhxBook | null; fills: PhxFill[] | null; m: PhxMarket }) {
   const [v, setV] = useState<"book" | "trades">("book");
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [extra, setExtra] = useState(0);
+  const shown = v === "book" ? Math.min(book?.asks.length ?? 0, book?.bids.length ?? 0, 11 + extra) : Math.min(fills?.length ?? 0, 30 + extra);
+  // grow the level count until the panel is within one row pair of the column bottom, without passing it
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const col = el.parentElement;
+    const rowEl = col?.parentElement;
+    if (!col || !rowEl) return;
+    const id = requestAnimationFrame(() => {
+      const target = rowEl.getBoundingClientRect().bottom;
+      const panel = el.firstElementChild as HTMLElement | null;
+      if (!panel) return;
+      // the stretched panel always ends at the column bottom, so measure where its content ends instead
+      const kids = [...panel.children].flatMap((c) => (c.children.length && c.querySelector("[data-phx-row]") ? [...c.children] : [c])) as HTMLElement[];
+      const contentBottom = Math.max(...kids.map((c) => c.getBoundingClientRect().bottom));
+      const gap = target - contentBottom;
+      const rows = panel.querySelectorAll("[data-phx-row]");
+      const rowH = rows.length ? rows[0].getBoundingClientRect().height : 22;
+      const unit = v === "book" ? rowH * 2 : rowH;
+      const step = Math.floor((gap + 1) / unit);
+      if (step > 0 && shown < (v === "book" ? Math.min(book?.asks.length ?? 0, book?.bids.length ?? 0) : (fills?.length ?? 0))) setExtra((e) => e + step);
+      else if (step < 0 && extra > 0) setExtra((e) => Math.max(0, e + step));
+    });
+    return () => cancelAnimationFrame(id);
+  });
+  useEffect(() => setExtra(0), [v, m.symbol]);
   const head = (
     <span className="flex gap-3">
       {([["book", "Order book"], ["trades", "Trades"]] as const).map(([k, l]) => (
@@ -228,10 +256,14 @@ function Depth({ book, fills, m }: { book: PhxBook | null; fills: PhxFill[] | nu
       ))}
     </span>
   );
-  return v === "book" ? <Book book={book} m={m} depth={11} head={head} /> : <Trades fills={fills} m={m} head={head} limit={30} />;
+  return (
+    <div ref={ref} className="flex min-h-0 flex-1 flex-col">
+      {v === "book" ? <Book book={book} m={m} depth={11 + extra} head={head} stretch /> : <Trades fills={fills} m={m} head={head} limit={30 + extra} stretch />}
+    </div>
+  );
 }
 
-function Book({ book, m, depth = 9, head }: { book: PhxBook | null; m: PhxMarket; depth?: number; head?: React.ReactNode }) {
+function Book({ book, m, depth = 9, head, stretch = false }: { book: PhxBook | null; m: PhxMarket; depth?: number; head?: React.ReactNode; stretch?: boolean }) {
   const n = depth;
   const asks = book ? book.asks.slice(0, n) : [];
   const bids = book ? book.bids.slice(0, n) : [];
@@ -241,7 +273,7 @@ function Book({ book, m, depth = 9, head }: { book: PhxBook | null; m: PhxMarket
   const spread = asks[0] && bids[0] ? asks[0][0] - bids[0][0] : null;
   const mid = asks[0] && bids[0] ? (asks[0][0] + bids[0][0]) / 2 : null;
   return (
-    <div className="panel overflow-hidden">
+    <div className={`panel overflow-hidden ${stretch ? "flex flex-1 flex-col" : ""}`}>
       <div className="flex items-center justify-between border-b border-line px-3 py-2 text-[12px] font-semibold text-ink">
         <span>{head ?? "Order book"}</span>
         <span className="text-[10px] font-normal text-faint">{book ? `slot ${book.slot.toLocaleString("en-US")}` : ""}</span>
@@ -250,7 +282,7 @@ function Book({ book, m, depth = 9, head }: { book: PhxBook | null; m: PhxMarket
         <div className="text-[11px]">
           <div className="grid grid-cols-[1fr_1fr_1fr] px-3 py-1.5 text-[10px] text-faint"><span>Price (USD)</span><span className="text-right">Size ({m.symbol})</span><span className="text-right">Total ({m.symbol})</span></div>
           {asks.map(([px, sz], i) => ({ px, sz, c: ca[i] })).reverse().map((r) => (
-            <div key={`a${r.px}`} className="relative grid grid-cols-[1fr_1fr_1fr] px-3 py-[3px]">
+            <div key={`a${r.px}`} data-phx-row className="relative grid grid-cols-[1fr_1fr_1fr] px-3 py-[3px]">
               <span className="absolute inset-y-0 right-0 bg-down/10" style={{ width: `${(r.c / max) * 100}%` }} />
               <span className="num relative text-down">{fmtPx(r.px)}</span><span className="num relative text-right text-ink">{fmtUnits(r.sz, m.lot)}</span><span className="num relative text-right text-dim">{compactUnits(r.c)}</span>
             </div>
@@ -272,18 +304,18 @@ function Book({ book, m, depth = 9, head }: { book: PhxBook | null; m: PhxMarket
   );
 }
 
-function Trades({ fills, m, head, limit = 24 }: { fills: PhxFill[] | null; m: PhxMarket; head?: React.ReactNode; limit?: number }) {
+function Trades({ fills, m, head, limit = 24, stretch = false }: { fills: PhxFill[] | null; m: PhxMarket; head?: React.ReactNode; limit?: number; stretch?: boolean }) {
   const list = (fills ?? []).slice(0, limit);
   const max = Math.max(1e-12, ...list.map((f) => f.size));
   return (
-    <div className="panel overflow-hidden">
+    <div className={`panel overflow-hidden ${stretch ? "flex flex-1 flex-col" : ""}`}>
       <div className="border-b border-line px-3 py-2 text-[12px] font-semibold text-ink">{head ?? "Recent trades"}</div>
       <div className="px-3 py-2">
         <div className="grid grid-cols-[1fr_1fr_auto] pb-1 text-[10px] text-faint"><span>Price</span><span className="text-right">Size ({m.symbol})</span><span className="w-10 text-right">Time</span></div>
         {!fills ? <div className="py-6 text-center text-[11px] text-dim">Loading trades…</div> : !list.length ? <div className="py-6 text-center text-[11px] text-dim">No recent fills on this market</div> : (
           <AnimatePresence initial={false}>
             {list.map((f) => (
-              <motion.div key={f.sig + f.price + f.size} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="num relative grid grid-cols-[1fr_1fr_auto] py-[3px] text-[11px]">
+              <motion.div key={f.sig + f.price + f.size} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} data-phx-row className="num relative grid grid-cols-[1fr_1fr_auto] py-[3px] text-[11px]">
                 <span className={`absolute inset-y-0 right-0 ${f.side === "buy" ? "bg-up/10" : "bg-down/10"}`} style={{ width: `${(f.size / max) * 100}%` }} />
                 <a href={solscanTx(f.sig)} target="_blank" rel="noreferrer" className={`relative ${f.side === "buy" ? "text-up" : "text-down"}`}>{fmtPx(f.price)}</a>
                 <span className="relative text-right text-ink">{fmtUnits(f.size, m.lot)}</span>
@@ -297,7 +329,7 @@ function Trades({ fills, m, head, limit = 24 }: { fills: PhxFill[] | null; m: Ph
   );
 }
 
-function Contract({ m }: { m: PhxMarket }) {
+function Contract({ m, stretch = false }: { m: PhxMarket; stretch?: boolean }) {
   const rows: [string, string][] = [
     ["Venue", "Phoenix perps, Solana mainnet"],
     ["Contract", `${m.symbol}-PERP, settled in USDC`],
@@ -307,7 +339,7 @@ function Contract({ m }: { m: PhxMarket }) {
     ["Funding", "Paid every hour"],
   ];
   return (
-    <div className="panel p-3">
+    <div className={`panel p-3 ${stretch ? "lg:flex-1" : ""}`}>
       <div className="mb-1 flex items-center justify-between text-[12.5px] font-semibold text-ink"><span>Contract</span><a href={`${PHOENIX_APP}/${m.symbol}`} target="_blank" rel="noreferrer" className="text-[11px] font-medium text-dim hover:text-ink">View on Phoenix ↗</a></div>
       <div className="divide-y divide-line text-[12px]">
         {rows.map(([k, v]) => <div key={k} className="flex items-center justify-between gap-3 py-1.5"><span className="text-dim">{k}</span><span className="num truncate text-right text-ink">{v}</span></div>)}

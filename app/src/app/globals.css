@@ -999,3 +999,19 @@ html.light .app-grain { display: block; }
   .product-tile [class*="ta-"],
   .product-tile [class*="ti-"] { animation: none !important; }
 }
+
+/* Phoenix terminal on phones: the page scrolls inside the area above the fixed Buy / Sell bar and the nav,
+   so no content slides under them or shows in the gap between them. */
+@media (max-width: 1023px) {
+  main.app-main:has(> .phx-terminal) { padding-bottom: 0; }
+  .phx-terminal {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    bottom: calc(172px + env(safe-area-inset-bottom));
+    z-index: 10;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: max(6px, env(safe-area-inset-top)) 12px 12px;
+  }
+}
