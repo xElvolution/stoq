@@ -61,6 +61,7 @@ const GROUPS: { title: string; items: HubItem[] }[] = [
   ] },
   { title: "Trade", items: [
     { href: "/app/strips", title: "Coupon Strips", icon: "split", art: "split", line: "Trade each future payout on its own.", stat: (_s, m) => ({ v: m.length ? String(m.reduce((a, x) => a + x.bumps.length, 0)) : null, k: "payouts on record" }) },
+    { href: "/app/plumb", title: "Plumb", icon: "pulse", art: "dial", line: "The real gap between a Solana stock token and the stock.", stat: () => ({ v: "6", k: "reference venues" }) },
     { href: "/app/strategies", title: "Strategy Blocks", icon: "layers", art: "blocks", line: "Stack ready-made moves into one trade.", stat: (_s, m) => ({ v: maxPct(m, (x) => x.sinceLaunch), k: "best since launch" }) },
     { href: "/app/leverage", title: "Capped Leverage", icon: "perps", art: "gauge", line: "Leverage with a hard cap on what you can lose.", stat: (s) => n(s.perpMarkets, "live market", "live markets") },
     { href: "/app/div-predict", title: "Dividend Predict", icon: "predict", art: "dial", line: "Call the next payout and get paid if you're right.", stat: (s) => n(s.divMarkets, "open market", "open markets") },

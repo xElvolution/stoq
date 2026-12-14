@@ -10,6 +10,7 @@ const ITEMS: { href: string; title: string; icon: FlatName; badge?: "HOT" | "New
   { href: "/app/floor", title: "Floor", icon: "lock", badge: "HOT" },
   { href: "/app/leverage", title: "Leverage", icon: "perps", badge: "New" },
   { href: "/app/preipo", title: "Pre-IPO", icon: "gift" },
+  { href: "/app/plumb", title: "Plumb", icon: "pulse", badge: "New" },
   { href: "/app/predictions", title: "Predict", icon: "predict" },
   { href: "/app/pools", title: "Pools", icon: "layers" },
   { href: "/app/borrow", title: "Borrow", icon: "lock" },
