@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { WalletHolding, WalletPayload } from "@/lib/plumb/types";
@@ -27,8 +27,8 @@ export function PlumbWallet() {
   const { data, error, loading } = usePlumbWallet(address);
   const [typed, setTyped] = useState("");
   const [bad, setBad] = useState(false);
-  useEffect(() => { setBad(false); }, [typed]);
 
+  const edit = (v: string) => { setTyped(v); setBad(false); };
   const go = () => {
     const v = typed.trim();
     if (!BASE58.test(v)) { setBad(true); return; }
@@ -49,13 +49,13 @@ export function PlumbWallet() {
     >
       <PlumbNav />
       {!address ? (
-        <Start typed={typed} setTyped={setTyped} bad={bad} go={go} onConnect={() => w.openConnect()} connecting={w.connecting} />
+        <Start typed={typed} setTyped={edit} bad={bad} go={go} onConnect={() => w.openConnect()} connecting={w.connecting} />
       ) : loading && !data ? (
         <QLoading label="Reading the wallet" />
       ) : !data ? (
         <QError label="Wallet" title="This wallet did not load" message={error ?? "Try again in a minute."} />
       ) : (
-        <Holdings d={data} viewingOther={viewingOther} connected={connected} typed={typed} setTyped={setTyped} bad={bad} go={go} />
+        <Holdings d={data} viewingOther={viewingOther} connected={connected} typed={typed} setTyped={edit} bad={bad} go={go} />
       )}
       <QRisks>
         <p>Balances come from each token&apos;s associated token account. A token held in a different kind of account will not appear here.</p>

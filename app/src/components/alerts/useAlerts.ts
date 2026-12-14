@@ -1,7 +1,7 @@
 "use client";
 // Alert rules on this device: kept in localStorage, mirrored to /api/alerts so the server can push
 // them with the app closed, and evaluated here too so in-app notes work without push.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { evaluate, type Facts } from "@/lib/alerts/evaluate";
 import type { AlertNote, Owners, Rule } from "@/lib/alerts/types";
 
@@ -87,12 +87,19 @@ async function notifyGapNotes(notes: AlertNote[]) {
 
 export type BrowserNoteStatus = "unsupported" | "default" | "granted" | "denied";
 export function useBrowserNotifications() {
-  const [status, setStatus] = useState<BrowserNoteStatus>("default");
-  useEffect(() => { setStatus(typeof Notification === "undefined" ? "unsupported" : (Notification.permission as BrowserNoteStatus)); }, []);
+  const [asked, setAsked] = useState<BrowserNoteStatus | null>(null);
+  // The browser owns the permission, so read it from there and follow changes made in its site settings.
+  const subscribe = useCallback((cb: () => void) => {
+    let perm: PermissionStatus | null = null;
+    navigator.permissions?.query({ name: "notifications" }).then((p) => { perm = p; p.onchange = cb; cb(); }).catch(() => cb());
+    return () => { if (perm) perm.onchange = null; };
+  }, []);
+  const current = useSyncExternalStore(subscribe, () => (typeof Notification === "undefined" ? "unsupported" : (Notification.permission as BrowserNoteStatus)), () => "default" as BrowserNoteStatus);
+  const status = asked ?? current;
   const enable = useCallback(async () => {
     if (typeof Notification === "undefined") return false;
     const perm = await Notification.requestPermission();
-    setStatus(perm as BrowserNoteStatus);
+    setAsked(perm as BrowserNoteStatus);
     if (perm === "granted" && "serviceWorker" in navigator) { try { await navigator.serviceWorker.register("/sw.js"); } catch { /* falls back to the page notification */ } }
     return perm === "granted";
   }, []);

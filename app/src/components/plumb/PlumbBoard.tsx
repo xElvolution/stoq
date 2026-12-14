@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { BoardPayload, PlumbRow } from "@/lib/plumb/types";
 import { QChips, QEmpty, QError, QHero, QLoading, QPage, QRisks, QSection } from "@/components/studio/quiet/kit";
@@ -43,7 +43,9 @@ export function PlumbBoard() {
       return (b.pool?.reserveUsd ?? -1) - (a.pool?.reserveUsd ?? -1);
     }), [rows, view, issuer, needle, sort]);
 
-  const stale = data && error ? Math.max(1, Math.round((Date.now() - data.at) / 60_000)) : null;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
+  const stale = data && error ? Math.max(1, Math.round((now - data.at) / 60_000)) : null;
 
   return (
     <QPage

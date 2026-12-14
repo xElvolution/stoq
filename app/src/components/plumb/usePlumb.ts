@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AssetPayload, BoardPayload, WalletPayload } from "@/lib/plumb/types";
 
+type Snap<T> = { url: string | null; data: T | null; error: string | null; done: boolean };
+
 export function usePoll<T>(url: string | null, everyMs: (d: T | null) => number) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [snap, setSnap] = useState<Snap<T>>({ url, data: null, error: null, done: false });
+  // A snapshot belongs to the url it was fetched for. After the url changes it reads as empty until the new fetch lands.
+  const cur: Snap<T> = snap.url === url ? snap : { url, data: null, error: null, done: false };
   const last = useRef<T | null>(null);
   const load = useCallback(async () => {
     if (!url) return null;
@@ -15,21 +17,16 @@ export function usePoll<T>(url: string | null, everyMs: (d: T | null) => number)
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Plumb did not load. Try again in a minute.");
       last.current = j;
-      setData(j);
-      setError(null);
+      setSnap({ url, data: j, error: null, done: true });
       return j as T;
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "Plumb did not load. Try again in a minute.");
+      const msg = e instanceof Error && e.message ? e.message : "Plumb did not load. Try again in a minute.";
+      setSnap((p) => ({ url, data: p.url === url ? p.data : null, error: msg, done: true }));
       return last.current;
-    } finally {
-      setLoading(false);
     }
   }, [url]);
   useEffect(() => {
     last.current = null;
-    setData(null);
-    setError(null);
-    setLoading(!!url);
     if (!url) return;
     let dead = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -41,7 +38,7 @@ export function usePoll<T>(url: string | null, everyMs: (d: T | null) => number)
     return () => { dead = true; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
-  return { data, error, loading, reload: load };
+  return { data: cur.data, error: cur.error, loading: !!url && !cur.done, reload: load };
 }
 
 /** The live board. Polls faster while the engine is still warming up. */

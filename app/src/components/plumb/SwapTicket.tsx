@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { PlumbRow, SwapSim } from "@/lib/plumb/types";
 import { useWallet } from "@/lib/wallet";
@@ -21,19 +21,25 @@ export function SwapTicket({ row }: { row: PlumbRow }) {
   const [side, setSide] = useState<"buy" | "sell">(params.get("side") === "sell" ? "sell" : "buy");
   const [size, setSize] = useState(() => { const n = Number(params.get("usd")); return Number.isFinite(n) && n >= 10 ? String(Math.floor(n)) : "1000"; });
   const [typed, setTyped] = useState(() => { const a = params.get("wallet") ?? ""; return BASE58.test(a) ? a : ""; });
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [res, setRes] = useState<SwapSim | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [rawPhase, setPhase] = useState<Phase>("idle");
+  const [rawRes, setRes] = useState<SwapSim | null>(null);
+  const [rawErr, setErr] = useState<string | null>(null);
+  const [ranKey, setRanKey] = useState("");
 
   const wallet = connected ?? (BASE58.test(typed.trim()) ? typed.trim() : null);
   const n = Number(size);
   const sizeOk = Number.isFinite(n) && n >= 10 && n <= 100_000;
   const blocked = row.fair == null || row.priceUsdc == null;
-  useEffect(() => { setRes(null); setErr(null); setPhase("idle"); }, [side, size, wallet, row.symbol]);
+  // An outcome belongs to the inputs it was run with. Change the side, size or wallet and the ticket reads as fresh again.
+  const key = [side, size, wallet, row.symbol].join("|");
+  const same = ranKey === key;
+  const phase: Phase = same ? rawPhase : "idle";
+  const res = same ? rawRes : null;
+  const err = same ? rawErr : null;
 
   const run = async () => {
     if (!wallet || !sizeOk || phase === "running") return;
-    setPhase("running"); setErr(null); setRes(null);
+    setRanKey(key); setPhase("running"); setErr(null); setRes(null);
     try {
       const r = await fetch("/api/plumb/swap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol: row.symbol, side, usd: n, wallet }) });
       const j = await r.json();
