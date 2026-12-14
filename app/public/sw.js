@@ -7,8 +7,8 @@ self.addEventListener("push", (e) => {
   e.waitUntil(self.registration.showNotification(d.title || "Coupon", {
     body: d.body || "",
     tag: d.tag,
-    icon: "/coupon-logo.png",
-    badge: "/coupon-logo.png",
+    icon: "/stoq-icon-512.png",
+    badge: "/stoq-icon-512.png",
     data: { url: d.url || "/app" },
   }));
 });

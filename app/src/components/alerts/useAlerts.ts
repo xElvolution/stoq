@@ -61,6 +61,44 @@ export function useAlertRules() {
   return { rules, add, remove, save, dividendOn, toggleDividend, has };
 }
 
+// ---------- browser notifications (no push server needed) ----------
+const NOTIFIED = "plumb.alerts.notified";
+const RECENT_MS = 15 * 60_000;
+
+/** Shows a system notification for gap alerts that fired in the last 15 minutes and were not shown yet.
+ *  Skipped when this device is subscribed to web push, because the server already pushed the same alert. */
+async function notifyGapNotes(notes: AlertNote[]) {
+  try {
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const gapIds = new Set(read<Rule[]>(RULES, []).filter((r) => r.kind === "gap").map((r) => r.id));
+    const seen = new Set(read<string[]>(NOTIFIED, []));
+    const fresh = notes.filter((n) => gapIds.has(n.ruleId) && !seen.has(n.id) && Date.now() - n.at < RECENT_MS);
+    if (!fresh.length) return;
+    write(NOTIFIED, [...seen, ...fresh.map((n) => n.id)].slice(-100));
+    const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration("/sw.js") : undefined;
+    if (await reg?.pushManager?.getSubscription()) return;
+    for (const n of fresh) {
+      const opts = { body: n.body, tag: n.id, icon: "/stoq-icon-512.png", data: { url: n.href } };
+      if (reg) await reg.showNotification(n.title, opts);
+      else new Notification(n.title, opts);
+    }
+  } catch { /* the in-app list still has it */ }
+}
+
+export type BrowserNoteStatus = "unsupported" | "default" | "granted" | "denied";
+export function useBrowserNotifications() {
+  const [status, setStatus] = useState<BrowserNoteStatus>("default");
+  useEffect(() => { setStatus(typeof Notification === "undefined" ? "unsupported" : (Notification.permission as BrowserNoteStatus)); }, []);
+  const enable = useCallback(async () => {
+    if (typeof Notification === "undefined") return false;
+    const perm = await Notification.requestPermission();
+    setStatus(perm as BrowserNoteStatus);
+    if (perm === "granted" && "serviceWorker" in navigator) { try { await navigator.serviceWorker.register("/sw.js"); } catch { /* falls back to the page notification */ } }
+    return perm === "granted";
+  }, []);
+  return { status, enable };
+}
+
 // ---------- web push ----------
 export type PushStatus = "unsupported" | "off" | "denied" | "on" | "unconfigured" | "busy";
 const b64 = (s: string) => { const p = "=".repeat((4 - (s.length % 4)) % 4); const raw = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
@@ -117,7 +155,7 @@ export function useAlertNotes(facts: Omit<Facts, "now"> | null) {
     if (!facts || !rules.length) return;
     const { notes: fresh, state } = evaluate(rules, { ...facts, now: Date.now() }, read<Record<string, string>>(STATE, {}));
     write(STATE, state);
-    if (fresh.length) { const all = [...fresh, ...read<AlertNote[]>(NOTES, [])].slice(0, 30); write(NOTES, all); setNotes(all); }
+    if (fresh.length) { const all = [...fresh, ...read<AlertNote[]>(NOTES, [])].slice(0, 30); write(NOTES, all); setNotes(all); notifyGapNotes(fresh); }
   }, [factsKey, rules]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!rules.length) return;
@@ -132,6 +170,7 @@ export function useAlertNotes(facts: Omit<Facts, "now"> | null) {
       merged.sort((a, b) => b.at - a.at);
       write(NOTES, merged.slice(0, 30));
       setNotes(merged.slice(0, 30));
+      notifyGapNotes(r.notes);
     };
     pull();
     const t = setInterval(pull, 60_000);

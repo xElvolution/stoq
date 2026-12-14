@@ -185,6 +185,7 @@ async function jobOnchain(s: State) {
     const p = num(u.data?.attributes?.token_prices?.[USDC]);
     if (p) s.usdcUsd = p;
   } catch (e) { logUpstream("usdc", e); }
+  let failed = false;
   for (let i = 0; i < mints.length; i += 30) {
     const part = mints.slice(i, i + 30);
     try {
@@ -198,9 +199,10 @@ async function jobOnchain(s: State) {
         const pool: PoolInfo | null = p ? { name: p.attributes.name, address: p.attributes.address, dex: p.relationships?.dex?.data?.id ?? "", reserveUsd: num(p.attributes.reserve_in_usd), volume24h: num(p.attributes.volume_usd?.h24) } : null;
         s.onchain[t.attributes.address] = { priceUsd: price, pool, at: Date.now(), raw: JSON.stringify({ address: t.attributes.address, price_usd: t.attributes.price_usd, top_pool: pool }) };
       }
-    } catch (e) { logUpstream("onchain", e); }
+    } catch (e) { failed = true; logUpstream("onchain", e); }
   }
-  s.onchainAt = Date.now();
+  // A throttled pass is retried as soon as the lane reopens instead of waiting a full cycle.
+  s.onchainAt = failed ? Date.now() - 50_000 : Date.now();
 }
 
 function fairOf(s: State, c: CatalogItem) {
@@ -263,6 +265,15 @@ function jobRecord(s: State) {
   }
 }
 
+let alertsAt = 0;
+/** Gap alerts: once a minute, judge every stored gap rule against the board and deliver what fired. */
+async function jobAlerts() {
+  alertsAt = Date.now();
+  if (process.env.PLUMB_ALERTS_LOOP === "0") return;
+  const { runAlertPass } = await import("@/lib/alerts/pass");
+  await runAlertPass("gap");
+}
+
 const QUOTE_EVERY_MS = 3 * 60_000;
 const QUOTE_FRESH_MS = 10 * 60_000;
 
@@ -274,6 +285,7 @@ const JOBS: { name: string; every: number; needs: (s: State) => boolean; at: (s:
   { name: "mints", every: 10 * 60_000, needs: (s) => s.catalog.length > 0 && s.venuesAt > 0, at: (s) => (covered(s).every((c) => s.mints[c.mint]) ? s.mintsAt : 0), run: jobMints },
   { name: "onchain", every: 2 * 60_000, needs: (s) => s.catalog.length > 0 && s.venuesAt > 0, at: (s) => s.onchainAt, run: jobOnchain },
   { name: "quotes", every: 0, needs: (s) => s.onchainAt > 0 && s.mintsAt > 0, at: () => 0, run: jobQuotes },
+  { name: "alerts", every: 60_000, needs: (s) => s.onchainAt > 0 && s.venuesAt > 0 && s.mintsAt > 0, at: () => alertsAt, run: jobAlerts },
   { name: "record", every: 5 * 60_000, needs: (s) => s.onchainAt > 0 && s.venuesAt > 0, at: (s) => s.recordedAt, run: jobRecord },
 ];
 

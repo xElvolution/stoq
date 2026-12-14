@@ -9,6 +9,8 @@ export type Facts = {
   perps: { symbol: string; side: "long" | "short"; mark: number; liq: number }[];
   loans: { symbol: string; health: number; debt: number }[];
   competitionsOpen: boolean;
+  /** Plumb: real gap to fair value per token symbol, as a fraction (0.005 is 0.5%). Only tokens with a trustworthy grade are listed. */
+  gaps?: Record<string, { gap: number; naive: number | null; grade: string; priceUsdc: number; fair: number }>;
 };
 
 const DAY = 86_400_000;
@@ -63,6 +65,26 @@ export function evaluate(rules: Rule[], f: Facts, state: Record<string, string>)
           note(r.id, `${l.symbol}:${Math.floor(f.now / 60_000)}`, { title: `d${l.symbol} loan health ${l.health.toFixed(2)}`, body: l.health < 1 ? "Below 1.00: the loan can be liquidated now. Repay or lock more coupons." : `Below your ${r.below.toFixed(2)} alert. Repay or lock more coupons.`, href: `/app/borrow?x=${l.symbol}&mode=repay`, tone: "warn" });
         } else if (l.health > r.below + 0.1) delete next[k];
       }
+    } else if (r.kind === "gap") {
+      const g = f.gaps?.[r.symbol];
+      if (!g) continue;
+      const thr = r.pct / 100;
+      const hit = r.dir === "discount" ? g.gap <= -thr : r.dir === "premium" ? g.gap >= thr : Math.abs(g.gap) >= thr;
+      // back inside 70% of the threshold re-arms the alert, so a gap hovering at the line does not fire again and again
+      const calm = r.dir === "discount" ? g.gap > -thr * 0.7 : r.dir === "premium" ? g.gap < thr * 0.7 : Math.abs(g.gap) < thr * 0.7;
+      if (hit) {
+        if (state[r.id] === "in") continue;
+        next[r.id] = "in";
+        const pct = (g.gap * 100).toFixed(2);
+        const below = g.gap < 0;
+        const px = g.priceUsdc.toFixed(g.priceUsdc < 10 ? 4 : 2);
+        note(r.id, "gap:" + Math.floor(f.now / 60_000), {
+          title: r.symbol + " is " + Math.abs(g.gap * 100).toFixed(2) + "% " + (below ? "below" : "above") + " fair value",
+          body: "Real gap " + (g.gap > 0 ? "+" : "") + pct + "%" + (g.naive != null && Math.abs(g.naive - g.gap) > 0.001 ? ", naive math says " + (g.naive > 0 ? "+" : "") + (g.naive * 100).toFixed(2) + "%" : "") + ". Solana price $" + px + ", fair $" + g.fair.toFixed(g.fair < 10 ? 4 : 2) + ". Grade " + g.grade + ".",
+          href: "/app/plumb/" + encodeURIComponent(r.symbol),
+          tone: below ? "good" : "warn",
+        });
+      } else if (calm && state[r.id] === "in") next[r.id] = "out";
     } else if (r.kind === "competitions") {
       if (f.competitionsOpen && state[r.id] !== "open") {
         next[r.id] = "open";

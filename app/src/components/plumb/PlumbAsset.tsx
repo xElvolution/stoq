@@ -8,6 +8,7 @@ import { Attribution, GradeChip, SessionBadge, TokenLogo } from "./parts";
 import { LineChart } from "./LineChart";
 import { SwapTicket } from "./SwapTicket";
 import { PlumbNav } from "./PlumbNav";
+import { GapAlertForm, GapRuleList } from "./GapAlerts";
 import { ago, clock, compactUsd, gapPct, gapTone, mult, usd } from "./format";
 
 const short = (a: string) => a.slice(0, 4) + "..." + a.slice(-4);
@@ -96,6 +97,13 @@ function Body({ a, r }: { a: AssetPayload; r: PlumbRow }) {
       </div>
 
       <SwapTicket row={r} />
+
+      <QSection title="Gap alert" aside="Checked every minute">
+        <div className="rounded-[24px] bg-surface px-4 py-4">
+          <GapAlertForm rows={[r]} symbol={r.symbol} compact />
+          <GapRuleList rows={[r]} symbol={r.symbol} />
+        </div>
+      </QSection>
 
       <Venues r={r} />
       <Elsewhere a={a} r={r} />
