@@ -76,6 +76,27 @@ export async function rpc<T>(method: string, params: unknown[]): Promise<T> {
   throw last;
 }
 
+/** Same call as rpc(), but only on nodes that accept wide reads (a configured SOLANA_RPC, then mainnet-beta). Public nodes that cap a read at 10 accounts are skipped. */
+export async function rpcWide<T>(method: string, params: unknown[]): Promise<T> {
+  const urls = [process.env.SOLANA_RPC, "https://api.mainnet-beta.solana.com"].filter((v, i, a): v is string => !!v && a.indexOf(v) === i);
+  let last: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    for (const url of urls) {
+      try {
+        const j = (await lanes.rpc.run(async () => {
+          const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), cache: "no-store", signal: AbortSignal.timeout(12_000) });
+          if (!r.ok) throw new UpstreamError("rpc " + r.status);
+          return r.json();
+        })) as { result?: T; error?: { message?: string } };
+        if (j.error) throw new UpstreamError(j.error.message ?? "rpc error");
+        return j.result as T;
+      } catch (e) { last = e; }
+    }
+    await new Promise((r) => setTimeout(r, 1_200));
+  }
+  throw last;
+}
+
 export const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 export type JupQuote = { inAmount: string; outAmount: string; priceImpactPct?: string; routePlan?: { swapInfo?: { label?: string } }[] };
 

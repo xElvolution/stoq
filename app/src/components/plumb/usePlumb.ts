@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AssetPayload, BoardPayload } from "@/lib/plumb/types";
+import type { AssetPayload, BoardPayload, WalletPayload } from "@/lib/plumb/types";
 
-function usePoll<T>(url: string | null, everyMs: (d: T | null) => number) {
+export function usePoll<T>(url: string | null, everyMs: (d: T | null) => number) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -26,6 +26,11 @@ function usePoll<T>(url: string | null, everyMs: (d: T | null) => number) {
     }
   }, [url]);
   useEffect(() => {
+    last.current = null;
+    setData(null);
+    setError(null);
+    setLoading(!!url);
+    if (!url) return;
     let dead = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const run = async () => {
@@ -47,4 +52,9 @@ export function usePlumbBoard() {
 /** One token. Polls faster while its size ladder is being priced. */
 export function usePlumbAsset(symbol: string) {
   return usePoll<AssetPayload>("/api/plumb/asset?symbol=" + encodeURIComponent(symbol), (d) => (!d || d.ladderPending || d.ladder.length === 0 ? 6_000 : 30_000));
+}
+
+/** One wallet's Plumb holdings. Pass null to stay idle. */
+export function usePlumbWallet(address: string | null) {
+  return usePoll<WalletPayload>(address ? "/api/plumb/wallet?address=" + encodeURIComponent(address) : null, () => 30_000);
 }

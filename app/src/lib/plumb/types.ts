@@ -101,3 +101,19 @@ export type AssetPayload = {
   receipts: Receipt[];
   exchanges: string[];
 };
+
+export type WalletHolding = {
+  mint: string; symbol: string; name: string; issuer: Issuer; image: string | null; rwaName: string;
+  amount: number; // tokens held, before the share multiplier
+  multiplier: number | null;
+  shares: number; // amount x multiplier
+  ref: number | null; fair: number | null; priceUsdc: number | null; priceSource: "route" | "pool" | null;
+  gap: number | null; gapNaive: number | null; grade: Grade | null; poolReserveUsd: number | null;
+  valueFair: number | null; valueMarket: number | null; diff: number | null;
+};
+
+export type WalletPayload = {
+  at: number; owner: string; session: SessionInfo; scanned: number; dust: number;
+  holdings: WalletHolding[];
+  totals: { valueFair: number; valueMarket: number; diff: number; priced: number; unpriced: number };
+};

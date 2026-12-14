@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { BoardPayload, PlumbRow } from "@/lib/plumb/types";
 import { QChips, QEmpty, QError, QHero, QLoading, QPage, QRisks, QSection } from "@/components/studio/quiet/kit";
 import { usePlumbBoard } from "./usePlumb";
+import { PlumbNav } from "./PlumbNav";
 import { Attribution, GradeChip, PriceSource, SessionBadge, TokenLogo } from "./parts";
 import { ago, compactUsd, gapPct, gapTone, mult, usd } from "./format";
 
@@ -56,6 +57,7 @@ export function PlumbBoard() {
         </>
       }
     >
+      <PlumbNav />
       {loading && !data && <QLoading label="Loading Plumb" />}
       {!data && !loading && error && <QError label="Plumb" title="Prices are unavailable" message={error} />}
       {data && (data.warming && rows.length === 0 ? <Warming /> : (

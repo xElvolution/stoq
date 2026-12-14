@@ -14,7 +14,7 @@ export function gapTone(g: number | null | undefined) {
 export function usd(n: number | null | undefined, d = 2) {
   if (n == null || !Number.isFinite(n)) return "-";
   const a = Math.abs(n);
-  const digits = a >= 10_000 ? 0 : a < 1 ? 4 : d;
+  const digits = a >= 10_000 ? 0 : a === 0 ? 2 : a < 1 ? 4 : d;
   return (n < 0 ? "-" : "") + "$" + a.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 export function compactUsd(n: number | null | undefined) {
