@@ -16,7 +16,8 @@ export interface WorldConfig {
 export function worldConfig(): WorldConfig | null {
   const appId = (process.env.WORLD_APP_ID ?? "").trim();
   const rpId = (process.env.WORLD_RP_ID ?? "").trim();
-  const signingKey = (process.env.WORLD_RP_SIGNING_KEY ?? "").trim();
+  // tolerate a stray leading backslash or quotes around the key, and the 0x prefix the SDK accepts either way
+  const signingKey = (process.env.WORLD_RP_SIGNING_KEY ?? "").trim().replace(/^[\\"']+/, "").replace(/["']+$/, "");
   if (!/^app_[A-Za-z0-9_]+$/.test(appId) || !/^rp_[A-Za-z0-9_]+$/.test(rpId) || !signingKey) return null;
   const action = (process.env.WORLD_ACTION ?? "").trim() || "stoq-verified-human";
   const env = (process.env.WORLD_ENV ?? "").trim() === "staging" ? "staging" : "production";
