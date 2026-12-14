@@ -31,7 +31,7 @@ type NavItem = { href: string; label: string; icon: string; match: string[] };
 const NAV: NavItem[] = [
   { href: "/app", label: "Home", icon: "M4 11l8-6.5 8 6.5v8.5a1 1 0 0 1-1 1h-4.5v-5.5h-5V20.5H5a1 1 0 0 1-1-1z", match: ["/app"] },
   { href: "/app/markets", label: "Markets", icon: "M5 19V11M11 19V6M17 19v-5", match: ["/app/markets", "/app/asset", "/app/dividends", "/app/strips", "/app/preipo"] },
-  { href: "/app/trade", label: "Trade", icon: "M7 8h12l-3.5-3.5M17 16H5l3.5 3.5", match: ["/app/trade", "/app/split", "/app/perps", "/app/strategies", "/app/leverage"] },
+  { href: "/app/trade", label: "Trade", icon: "M7 8h12l-3.5-3.5M17 16H5l3.5 3.5", match: ["/app/trade", "/app/split", "/app/perps", "/app/phoenix", "/app/strategies", "/app/leverage"] },
   { href: "/app/predictions", label: "Predict", icon: "M12 4a8 8 0 1 0 8 8M12 8v4l2.5 2.5M18 3v4M16 5h4", match: ["/app/predictions", "/app/div-predict"] },
   { href: "/app/portfolio", label: "Assets", icon: "M4 8a2 2 0 0 1 2-2h12v3M4 8v10a2 2 0 0 0 2 2h14V10H6a2 2 0 0 1-2-2zM16.5 15h.01", match: ["/app/portfolio", "/app/earn", "/app/share", "/app/borrow", "/app/referrals", "/app/products", "/app/floor", "/app/proof", "/app/autopilot", "/app/copy", "/app/margin", "/app/copilot", "/app/leaderboard"] },
 ];
@@ -204,8 +204,8 @@ export default function AppShell({ children, seenOnboarding = false }: { childre
   const openN = () => { setNotesOpen(true); markAll(); };
   useEffect(() => { const h = () => openN(); window.addEventListener("coupon:notes", h); return () => window.removeEventListener("coupon:notes", h); });
 
-  // pair pages (asset, perps) carry their own compact back + pair header on phones, like Bybit, so the global bar steps aside
-  const pairPage = path.startsWith("/app/asset/") || path === "/app/perps";
+  // pair pages (asset, perps, Phoenix perps) carry their own compact back + pair header on phones, like Bybit, so the global bar steps aside
+  const pairPage = path.startsWith("/app/asset/") || path === "/app/perps" || path === "/app/phoenix";
 
   const active = (n: NavItem) => (n.href === "/app" ? path === "/app" : n.match.some((m) => path === m || path.startsWith(`${m}/`)));
 

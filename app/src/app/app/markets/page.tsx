@@ -15,8 +15,10 @@ import { Info } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
 import { isMeme } from "@/lib/crypto-list";
 import { PoolRows } from "@/components/pools/PoolRows";
+import { PhoenixRows, type PhxChip } from "@/components/phoenix/PhoenixRows";
 
-type Tier = "spot" | "perps" | "stocks" | "pools";
+type Tier = "spot" | "perps" | "phoenix" | "stocks" | "pools";
+const PHX_CHIPS = new Set<Chip>(["all", "stocks", "crypto", "gainers", "losers"]);
 type Chip = "all" | "stocks" | "crypto" | "memes" | "dividends" | "gainers" | "losers";
 const PILLS: [Chip, string][] = [["all", "All"], ["stocks", "Stocks"], ["crypto", "Crypto"], ["memes", "Memes"], ["dividends", "Dividends"], ["gainers", "Gainers"], ["losers", "Losers"]];
 
@@ -204,14 +206,15 @@ function MarketsInner() {
   return (
     <div className="space-y-3">
       <div className="panel market-panel overflow-hidden">
-        <Tabs id="mk-tier" value={tier} onChange={(v) => { setTier(v); if (v !== "spot" && chip === "memes") setChip("all"); }} items={[["spot", "Spot"], ["perps", "Perps"], ["stocks", "Stocks"], ["pools", "Pools"]] as const} />
+        <Tabs id="mk-tier" value={tier} onChange={(v) => { setTier(v); if ((v !== "spot" && chip === "memes") || (v === "phoenix" && !PHX_CHIPS.has(chip))) setChip("all"); }} items={[["spot", "Spot"], ["perps", "Perps"], ["phoenix", "Phoenix"], ["stocks", "Stocks"], ["pools", "Pools"]] as const} />
         {tier === "pools" ? <div className="pt-2"><PoolRows /></div> : <div className="no-scrollbar row-c flex gap-2 overflow-x-auto px-3 py-3">
-          {PILLS.filter(([k]) => (tier === "spot" || k !== "memes") && (tier !== "stocks" || (k !== "stocks" && k !== "crypto" && k !== "memes"))).map(([k, l]) => (
+          {PILLS.filter(([k]) => (tier === "spot" || k !== "memes") && (tier !== "stocks" || (k !== "stocks" && k !== "crypto" && k !== "memes")) && (tier !== "phoenix" || PHX_CHIPS.has(k))).map(([k, l]) => (
             <button key={k} onClick={() => setChip(k)} className={`h-9 shrink-0 rounded-full px-4 text-[13.5px] font-medium transition-colors ${chip === k ? "bg-ink text-bg" : "chip-idle bg-white/[0.06] text-dim hover:text-ink"}`}>{l}</button>
           ))}
         </div>}
         {tier === "spot" && <AssetTable rows={rows.filter((a) => a.price != null)} empty="Nothing matches this filter right now." info={about} />}
         {tier === "perps" && <PerpRows assets={assets} chip={chip} perps={perps} onReset={() => setChip("all")} />}
+        {tier === "phoenix" && <PhoenixRows chip={PHX_CHIPS.has(chip) ? (chip as PhxChip) : "all"} onReset={() => setChip("all")} />}
         {tier === "stocks" && <StockDividendRows rows={stockRows} info={about} />}
       </div>
     </div>

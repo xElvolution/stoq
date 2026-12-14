@@ -65,7 +65,7 @@ export const timeAgo = (ts: number) => {
 export interface Receipt { title: string; symbol: string; lines: [string, string][]; sig: string; tone: "long" | "short" | "neutral" }
 export type TxView = { state: "idle" } | { state: "pending"; label: string } | { state: "err"; label: string; error: string } | { state: "ok"; receipt: Receipt };
 
-export function TxSheet({ tx, onClose }: { tx: TxView; onClose: () => void }) {
+export function TxSheet({ tx, onClose, txUrl = perpsTx }: { tx: TxView; onClose: () => void; txUrl?: (sig: string) => string }) {
   const open = tx.state !== "idle";
   return (
     <Portal>
@@ -102,7 +102,7 @@ export function TxSheet({ tx, onClose }: { tx: TxView; onClose: () => void }) {
                         <div key={k} className="flex items-center justify-between py-2"><span className="text-dim">{k}</span><span className="num text-ink">{v}</span></div>
                       ))}
                     </div>
-                    <a href={perpsTx(tx.receipt.sig)} target="_blank" rel="noreferrer" className="num mt-4 flex items-center justify-between rounded-lg border border-line-2 px-3 py-2.5 text-xs text-lime hover:border-lime/50">
+                    <a href={txUrl(tx.receipt.sig)} target="_blank" rel="noreferrer" className="num mt-4 flex items-center justify-between rounded-lg border border-line-2 px-3 py-2.5 text-xs text-lime hover:border-lime/50">
                       <span>{short(tx.receipt.sig, 8, 8)}</span><span>Explorer ↗</span>
                     </a>
                     <button onClick={onClose} className="btn btn-lime mt-4 h-11 w-full">Done</button>

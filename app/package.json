@@ -19,6 +19,7 @@
   ],
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",
+    "@ellipsis-labs/rise": "0.16.0",
     "@gsap/react": "^2.1.2",
     "@pm-amm/sdk": "^0.2.0",
     "@privy-io/react-auth": "^3.52.1",

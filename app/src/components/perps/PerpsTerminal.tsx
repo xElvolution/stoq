@@ -26,6 +26,7 @@ import { PairSheet, type PairRow } from "@/components/pair/PairSheet";
 import { usSession } from "@/lib/hours";
 import { FAUCET_ENABLED } from "@/lib/network";
 import { untilText } from "@/lib/dividends";
+import { PhoenixLink } from "@/components/phoenix/PhoenixLink";
 
 const LEV_MARKS = [1, 2, 5, 10, 15, 20];
 
@@ -104,6 +105,7 @@ export default function PerpsTerminal() {
           <span className="ap-k truncate text-[12px]">{spec?.name ?? m?.name} · up to {spec?.maxLeverage ?? m?.maxLeverage}x</span>
         </div>
       </div>
+      <PhoenixLink symbol={symbol} />
     </div>
   );
 

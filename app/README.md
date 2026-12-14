@@ -6,7 +6,7 @@ Stoq is a trading app for tokenized stocks (xStocks) and crypto. You can split a
 
 ## What is live today
 
-Most programs run on Solana devnet with test tokens. Nothing in those programs trades on mainnet yet. Two things do touch mainnet: reading the real xStock multipliers and prices, and spot or Pre-IPO swaps that go through Jupiter. Treat those swaps as real money.
+Most programs run on Solana devnet with test tokens. Nothing in those programs trades on mainnet yet. Three things do touch mainnet: reading the real xStock multipliers and prices, spot or Pre-IPO swaps that go through Jupiter, and Phoenix perps. Treat those swaps and Phoenix trades as real money.
 
 | Piece | Source |
 | --- | --- |
@@ -14,6 +14,7 @@ Most programs run on Solana devnet with test tokens. Nothing in those programs t
 | Bump history | Public xStocks multiplier history, cross checked against the mint fields |
 | xStock price | Pyth Hermes when `PYTH_API_KEY` is set, otherwise the live Solana market price from Jupiter |
 | Wallet balances | Read-only balances for the connected wallet |
+| Phoenix perps | Live markets, order books, trades, candles and funding from the Phoenix API on Solana mainnet. Account activation, USDC deposits and withdrawals, market orders and closes are Phoenix transactions built with the Phoenix Rise SDK and signed by the connected wallet. Page: `/app/phoenix`, and the Phoenix tab in Markets |
 | Vault, pools, faucet, perps and the rest | Solana programs on devnet. Every split, trade, claim and faucet drip is a real devnet transaction with test tokens |
 
 ## Run the app
@@ -39,6 +40,12 @@ Native Solana programs (no Anchor) live under `program/`. On-chain program and c
 
 ```bash
 bun test test
+```
+
+Phoenix transactions: builds every Phoenix transaction the app offers (activation, deposit, withdraw, market order, reduce only close, cancel) and simulates each one on Solana mainnet without signing or sending anything.
+
+```bash
+bun --conditions react-server scripts/phoenix-simulate.ts
 ```
 
 On-chain tests run with Cargo from `program/`.
