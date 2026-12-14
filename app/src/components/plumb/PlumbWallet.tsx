@@ -142,7 +142,7 @@ function Holdings({ d, viewingOther, connected, typed, setTyped, bad, go }: { d:
       {hs.length > 0 ? (
         <>
           <div className="q-group overflow-hidden rounded-[24px] bg-surface lg:hidden">{hs.map((h) => <MobileRow key={h.mint} h={h} />)}</div>
-          <DesktopTable hs={hs} />
+          <DesktopTable hs={hs} owner={d.owner} />
         </>
       ) : (
         <div className="rounded-[24px] bg-surface px-5 py-5">
@@ -172,7 +172,7 @@ function Stat({ k, v, sub }: { k: string; v: string; sub: string }) {
   );
 }
 
-const ticket = (h: WalletHolding) => "/app/plumb/" + encodeURIComponent(h.symbol) + "?side=sell&usd=" + Math.max(1, Math.floor(h.valueMarket ?? h.valueFair ?? 1));
+const ticket = (h: WalletHolding, owner: string) => "/app/plumb/" + encodeURIComponent(h.symbol) + "?side=sell&usd=" + Math.max(10, Math.floor(h.valueMarket ?? h.valueFair ?? 10)) + "&wallet=" + owner;
 
 function MobileRow({ h }: { h: WalletHolding }) {
   return (
@@ -193,7 +193,7 @@ function MobileRow({ h }: { h: WalletHolding }) {
   );
 }
 
-function DesktopTable({ hs }: { hs: WalletHolding[] }) {
+function DesktopTable({ hs, owner }: { hs: WalletHolding[]; owner: string }) {
   const th = "px-3 py-3 text-right font-medium whitespace-nowrap";
   const td = "fig px-3 py-2.5 text-right whitespace-nowrap";
   return (
@@ -236,7 +236,7 @@ function DesktopTable({ hs }: { hs: WalletHolding[] }) {
               <td className={td + " font-semibold text-ink"}>{usd(h.valueFair)}</td>
               <td className={td + " text-ink"}>{usd(h.valueMarket)}{h.diff != null && <span className={"block text-[11px] " + gapTone(h.gap)}>{signedUsd(h.diff)}</span>}</td>
               <td className="px-3 py-2 text-right"><GradeChip grade={h.grade} /></td>
-              <td className="px-4 py-2 text-right"><Link href={ticket(h)} className="text-[13px] font-medium text-ink underline underline-offset-2">Simulate sell</Link></td>
+              <td className="px-4 py-2 text-right"><Link href={ticket(h, owner)} className="text-[13px] font-medium text-ink underline underline-offset-2">Simulate sell</Link></td>
             </tr>
           ))}
         </tbody>

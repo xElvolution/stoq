@@ -6,6 +6,8 @@ import { QFact, QError, QHero, QLoading, QPage, QRisks, QSection } from "@/compo
 import { usePlumbAsset } from "./usePlumb";
 import { Attribution, GradeChip, SessionBadge, TokenLogo } from "./parts";
 import { LineChart } from "./LineChart";
+import { SwapTicket } from "./SwapTicket";
+import { PlumbNav } from "./PlumbNav";
 import { ago, clock, compactUsd, gapPct, gapTone, mult, usd } from "./format";
 
 const short = (a: string) => a.slice(0, 4) + "..." + a.slice(-4);
@@ -26,6 +28,7 @@ export function PlumbAsset({ symbol }: { symbol: string }) {
         </>
       }
     >
+      <PlumbNav />
       {loading && !data && <QLoading label="Loading token" />}
       {!data && !loading && error && <QError label="Plumb" title="This token did not load" message={error} />}
       {data && r && <Body a={data} r={r} />}
@@ -91,6 +94,8 @@ function Body({ a, r }: { a: AssetPayload; r: PlumbRow }) {
         <Ladder a={a} />
         <Charts a={a} r={r} />
       </div>
+
+      <SwapTicket row={r} />
 
       <Venues r={r} />
       <Elsewhere a={a} r={r} />

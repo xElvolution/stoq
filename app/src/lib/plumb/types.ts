@@ -117,3 +117,18 @@ export type WalletPayload = {
   holdings: WalletHolding[];
   totals: { valueFair: number; valueMarket: number; diff: number; priced: number; unpriced: number };
 };
+
+export type SwapSim = {
+  at: number; symbol: string; side: "buy" | "sell"; usd: number; wallet: string;
+  quote: null | {
+    inAmount: number; inSymbol: string; outAmount: number; outSymbol: string; minOut: number | null;
+    avgPrice: number; gap: number; impactPct: number | null; route: string; slippageBps: number; fair: number;
+  };
+  build: null | { bytes: number; instructions: number; accounts: number; priorityFeeLamports: number | null };
+  simulation: {
+    ran: boolean; ok: boolean; code: null | "fees" | "balance" | "slippage" | "failed" | "route" | "build" | "rpc";
+    message: string | null; unitsConsumed: number | null; receive: number | null; receiveSymbol: string;
+  };
+  /** always false: this ticket never signs and never sends */
+  signed: false; sent: false;
+};

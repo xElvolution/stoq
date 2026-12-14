@@ -98,13 +98,25 @@ export async function rpcWide<T>(method: string, params: unknown[]): Promise<T> 
 }
 
 export const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
-export type JupQuote = { inAmount: string; outAmount: string; priceImpactPct?: string; routePlan?: { swapInfo?: { label?: string } }[] };
+export type JupQuote = { inAmount: string; outAmount: string; otherAmountThreshold?: string; slippageBps?: number; priceImpactPct?: string; routePlan?: { swapInfo?: { label?: string } }[] };
 
 export async function jupQuote(inputMint: string, outputMint: string, amount: string): Promise<JupQuote> {
   const q = new URLSearchParams({ inputMint, outputMint, amount, slippageBps: "50", swapMode: "ExactIn" });
   const j = (await getJson(lanes.jup, `https://lite-api.jup.ag/swap/v1/quote?${q}`, {}, 12_000)) as JupQuote & { error?: string };
   if (j.error || !j.outAmount) throw new UpstreamError("jupiter no route");
   return j;
+}
+
+/** Builds the unsigned swap transaction for a quote. Nothing is signed or sent here. */
+export async function jupBuild(quote: JupQuote, userPublicKey: string): Promise<{ swapTransaction: string; lastValidBlockHeight?: number; prioritizationFeeLamports?: number }> {
+  const j = (await lanes.jup.run(async () => {
+    const r = await fetch("https://lite-api.jup.ag/swap/v1/swap", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ quoteResponse: quote, userPublicKey, wrapAndUnwrapSol: false, dynamicComputeUnitLimit: true }), cache: "no-store", signal: AbortSignal.timeout(15_000) });
+    if (r.status === 429) { lanes.jup.pause(65_000); throw new UpstreamError("429 /swap/v1/swap"); }
+    if (!r.ok) throw new UpstreamError(r.status + " /swap/v1/swap");
+    return r.json();
+  })) as { swapTransaction?: string; lastValidBlockHeight?: number; prioritizationFeeLamports?: number };
+  if (!j.swapTransaction) throw new UpstreamError("jupiter swap build empty");
+  return { swapTransaction: j.swapTransaction, lastValidBlockHeight: j.lastValidBlockHeight, prioritizationFeeLamports: j.prioritizationFeeLamports };
 }
 
 export const routeLabel = (q: JupQuote) => [...new Set((q.routePlan ?? []).map((r) => r.swapInfo?.label).filter(Boolean))].join(" + ") || "Jupiter";
