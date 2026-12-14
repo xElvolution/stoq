@@ -9,6 +9,7 @@ import { keypairSigner, sendPolling } from "@/lib/predict/send";
 import { CouponVault } from "@/lib/vault/sdk";
 import { DEPLOYMENT } from "@/lib/vault/deployment";
 import { clientIp, rateLimit, safeError, tooMany } from "@/lib/security";
+import { walletGate } from "@/lib/world/server";
 
 export const dynamic = "force-dynamic";
 const last = new Map<string, number>();
@@ -17,7 +18,7 @@ const readKey = (env: string, file: string) =>
   Keypair.fromSecretKey(Uint8Array.from(JSON.parse(process.env[env] ?? fs.readFileSync(path.join(process.cwd(), file), "utf8"))));
 
 /**
- * 10,000 test USDC per wallet per 10 minutes. Local: minted by the perps admin (plus 2 SOL airdrop).
+ * 10,000 test USDC per wallet per 10 minutes. When World ID is configured the wallet must belong to a verified human. Local: minted by the perps admin (plus 2 SOL airdrop).
  * Devnet: minted through the coupon_faucet program's admin_mint (test USDC only, nothing of value).
  */
 export async function POST(req: NextRequest) {
@@ -28,6 +29,10 @@ export async function POST(req: NextRequest) {
   let owner: PublicKey;
   try { owner = new PublicKey(wallet); } catch { return NextResponse.json({ error: "bad wallet" }, { status: 400 }); }
   const k = owner.toBase58();
+  // With World ID set up on the server, the faucet is one claim stream per verified human.
+  let gate: Awaited<ReturnType<typeof walletGate>>;
+  try { gate = await walletGate(k); } catch { return NextResponse.json({ error: "Faucet is unavailable right now, try again shortly" }, { status: 502 }); }
+  if (gate.gated && !gate.verified) return NextResponse.json({ error: "Verify with World ID to use the faucet", code: "world_required" }, { status: 403 });
   if (Date.now() - (last.get(k) ?? 0) < 600_000) return NextResponse.json({ error: "Try again in a few minutes" }, { status: 429 });
   last.set(k, Date.now());
   const conn = perpsConn();

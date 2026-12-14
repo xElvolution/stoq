@@ -12,6 +12,8 @@ import { NOTE_KINDS, notePrefs } from "@/components/app/Notifications";
 import { Sheet } from "@/components/v3/ui";
 import FlatIcon from "@/components/v3/FlatIcon";
 import { LANGS, useI18n } from "@/lib/i18n";
+import WorldSheet, { VerifiedHuman } from "@/components/world/WorldSheet";
+import { useWorldStatus } from "@/components/world/useWorld";
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const mask = (e: string) => { const [u, d = ""] = e.split("@"); return `${u.slice(0, 3)}***@${d ? "****" : ""}`; };
@@ -63,10 +65,12 @@ export default function Settings() {
   const [ua, setUa] = useState("This device");
   const acct = w.account;
   const addr = w.publicKey?.toBase58() ?? null;
+  const world = useWorldStatus(addr);
   const uid = acct?.id ? acct.id.replace("did:privy:", "").slice(0, 10) : addr ? addr.slice(0, 8) : null;
 
   useEffect(() => {
     setEl(document.body);
+    if (new URLSearchParams(window.location.search).get("verify") === "world") setSheet("world");
     setAnti(localStorage.getItem("coupon.antiphish") ?? "");
     setSmall(localStorage.getItem("coupon.hideSmall") === "1");
     setNotes(notePrefs());
@@ -129,6 +133,7 @@ export default function Settings() {
           <AvatarButton src={me.avatar?.startsWith("preset:") ? me.avatar : me.avatarSrc} letter={initialOf(me, addr ?? "C")} size={112} onClick={() => setPhoto(true)} />
           <div className="mt-4 max-w-full truncate text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink">{me.name || "Your name"}</div>
           <div className="mt-0.5 max-w-full truncate text-[14.5px] text-dim">{me.username ? `@${me.username}` : addr ? short(addr) : "Add a username"}</div>
+          {world.state.kind === "verified" && <VerifiedHuman className="mt-3" />}
         </div>
 
         <div className="lg:col-start-2 lg:row-start-2">
@@ -139,6 +144,9 @@ export default function Settings() {
               <Row label="Username" value={me.username ? `@${me.username}` : "Set a username"} onClick={() => { setUname(me.username); setSheet("uname"); }} />
               <Row label="UID" value={uid ?? "Connect to see"} right={uid ? <button onClick={() => { navigator.clipboard?.writeText(uid).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }} className="text-[12.5px] font-semibold text-lime">{copied ? "Copied" : "Copy"}</button> : undefined} />
               <Row label="Wallet" value={addr ? short(addr) : "Not connected"} right={!addr ? <button onClick={() => w.openConnect()} className="rounded-full bg-lime px-4 py-1.5 text-[12.5px] font-bold text-bg">Connect</button> : undefined} />
+              {(world.state.kind === "unverified" || world.state.kind === "verified") && (
+                <Row label="Verified human" value={world.state.kind === "verified" ? "Verified" : "Not verified"} onClick={() => setSheet("world")} />
+              )}
               <Row label="Identity verification" value="Not required" onClick={() => setSheet("kyc")} />
             </>
           )}
@@ -211,6 +219,7 @@ export default function Settings() {
           </>
         ); })()}
       </Sheet>
+      <WorldSheet open={sheet === "world"} onClose={() => setSheet(null)} state={world.state} onDone={() => { world.refresh(); setSheet(null); flash("Verified human"); }} />
       <Sheet open={sheet === "kyc"} onClose={() => setSheet(null)} title="Identity verification">
         <div className="flex flex-col items-center text-center"><span className="grid h-14 w-14 place-items-center rounded-full border border-lime/30 bg-lime/10 text-ink"><FlatIcon name="shield" size={26} /></span><div className="mt-3 text-[17px] font-semibold text-ink">Not required</div><div className="mt-1 text-[13px] text-dim">You can trade without ID checks today. If that changes, you will be asked here first.</div></div>
         <button onClick={() => setSheet(null)} className="btn btn-lime mt-5 h-[52px] w-full rounded-full text-[15px]">Done</button>

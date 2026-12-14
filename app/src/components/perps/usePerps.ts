@@ -63,7 +63,7 @@ export function usePerpsAccount(usdcMint: string | undefined) {
     if (!owner) return { ok: false, msg: "No wallet" };
     const r = await fetch("/api/perps/faucet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: owner.toBase58() }) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) return { ok: false, msg: j.error ?? `Faucet ${r.status}` };
+    if (!r.ok) return { ok: false, msg: j.error ?? `Faucet ${r.status}`, needsWorld: j.code === "world_required" };
     for (let i = 0; i < 20; i++) {
       const st = (await conn.getSignatureStatuses([j.signature])).value[0];
       if (st?.confirmationStatus) break;

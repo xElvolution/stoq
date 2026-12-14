@@ -3,6 +3,7 @@ import { NetGrid } from "@/components/ui/NetGrid";
 import { Info } from "@/components/v3/ui";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { PublicKey } from "@solana/web3.js";
 import { getAssociatedTokenAddressSync, createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-token";
@@ -626,11 +627,19 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
 }
 
 function FaucetButton({ acct }: { acct: Account }) {
+  const router = useRouter();
   const [state, setState] = useState<"idle" | "busy" | string>("idle");
   if (!acct.owner) return null;
   return (
     <button
-      onClick={async () => { setState("busy"); const r = await acct.faucet(); setState(r.msg); setTimeout(() => setState("idle"), 3000); }}
+      onClick={async () => {
+        setState("busy");
+        const r = await acct.faucet();
+        // World ID is on and this wallet is not verified yet: send them to verify, then back to claim
+        if ("needsWorld" in r && r.needsWorld) { setState("Verify with World ID"); setTimeout(() => router.push("/app/settings?verify=world"), 700); return; }
+        setState(r.msg);
+        setTimeout(() => setState("idle"), 3000);
+      }}
       className="rounded-full border border-lime/30 bg-lime/10 px-2 py-0.5 text-[10px] font-semibold text-lime hover:bg-lime/20"
     >
       {state === "idle" ? "Get assets" : state === "busy" ? "Minting…" : state}
