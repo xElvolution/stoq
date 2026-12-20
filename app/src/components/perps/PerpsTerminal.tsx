@@ -74,7 +74,7 @@ export default function PerpsTerminal() {
   const mine = acct.positions;
   const myOrders = acct.orders;
   const chartFor = (tall: boolean) => (
-    <div className={tall ? "panel overflow-hidden lg:flex lg:h-full lg:min-h-[560px] lg:flex-col" : "panel overflow-hidden"}>
+    <div className={tall ? "panel overflow-hidden lg:flex lg:h-full lg:min-h-[520px] lg:flex-col" : "panel overflow-hidden"}>
       <div className="flex items-center justify-between border-b border-line px-2 py-1.5">
         <div className="flex gap-0.5">
           {TFS.map((t) => <button key={t} aria-pressed={tf === t} onClick={() => setTf(t)} className={`num h-8 rounded-full px-3 text-[12px] font-semibold ${tf === t ? "bg-ink text-bg" : "text-dim hover:text-ink"}`}>{t}</button>)}
@@ -223,16 +223,16 @@ export default function PerpsTerminal() {
         </div>
         <div className="hidden min-w-0 space-y-2.5 lg:block">
           <div className="panel p-3"><Ticket s={s} m={m} acct={acct} run={run} asset={asset} /></div>
-          <AccountHealth s={s} acct={acct} />
-          <DividendFunding m={m} asset={asset} now={now} />
         </div>
       </div>
 
       {/* lower row: positions / orders / history / funding on the left, quotes and trades on the right (desktop) */}
       <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0">{tabsEl}</div>
-        <div className="hidden min-w-0 lg:block">
+        <div className="hidden min-w-0 space-y-2.5 lg:block">
           <Quotes s={s} m={m} />
+          <AccountHealth s={s} acct={acct} />
+          <DividendFunding m={m} asset={asset} now={now} />
         </div>
       </div>
 
