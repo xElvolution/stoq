@@ -47,6 +47,7 @@ export default function PerpsTerminal() {
   const [picker, setPicker] = useState(false);
   const [sheet, setSheet] = useState<null | Side>(null);
   const [tab, setTab] = useState<"positions" | "orders" | "history" | "fills" | "funding" | "assets" | "info">("positions");
+  const [sideTab, setSideTab] = useState<"order" | "quotes" | "trades" | "account">("order");
   const [mview, setMview] = useState<"chart" | "quotes" | "dividends" | "info">("chart");
   const [tx, setTx] = useState<TxView>({ state: "idle" });
   const liveM = s?.markets.find((x) => x.symbol === symbol);
@@ -74,7 +75,7 @@ export default function PerpsTerminal() {
   const mine = acct.positions;
   const myOrders = acct.orders;
   const chartFor = (tall: boolean) => (
-    <div className={tall ? "panel overflow-hidden lg:flex lg:h-full lg:min-h-[520px] lg:flex-col" : "panel overflow-hidden"}>
+    <div className={tall ? "panel overflow-hidden lg:flex lg:h-[600px] lg:flex-col" : "panel overflow-hidden"}>
       <div className="flex items-center justify-between border-b border-line px-2 py-1.5">
         <div className="flex gap-0.5">
           {TFS.map((t) => <button key={t} aria-pressed={tf === t} onClick={() => setTf(t)} className={`num h-8 rounded-full px-3 text-[12px] font-semibold ${tf === t ? "bg-ink text-bg" : "text-dim hover:text-ink"}`}>{t}</button>)}
@@ -213,27 +214,36 @@ export default function PerpsTerminal() {
         ))}
       </div>
 
-      {/* top trading stage: wide chart on the left, order ticket docked on the right (desktop) */}
+      {/* desktop: left column = chart + positions panel, right column = one tabbed sidebar (Order / Quotes / Trades / Account) */}
       <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-stretch xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-2.5 lg:h-full">
-          <div className={`lg:h-full ${mview === "chart" ? "" : "hidden lg:block"}`}>{chartFor(true)}</div>
+        <div className="min-w-0 space-y-2.5">
+          <div className={mview === "chart" ? "" : "hidden lg:block"}>{chartFor(true)}</div>
           <div className={`lg:hidden ${mview === "quotes" ? "" : "hidden"}`}><Quotes s={s} m={m} /></div>
           <div className={`lg:hidden ${mview === "dividends" ? "" : "hidden"}`}><DividendFunding m={m} asset={asset} now={now} /></div>
           <div className={`lg:hidden ${mview === "info" ? "" : "hidden"}`}><div className="panel p-3"><Contract s={s} m={m} /></div></div>
+          {tabsEl}
         </div>
-        <div className="hidden min-w-0 space-y-2.5 lg:block">
-          <div className="panel p-3"><Ticket s={s} m={m} acct={acct} run={run} asset={asset} /></div>
-        </div>
-      </div>
-
-      {/* lower row: positions / orders / history / funding on the left, quotes and trades on the right (desktop) */}
-      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0">{tabsEl}</div>
-        <div className="hidden min-w-0 space-y-2.5 lg:block">
-          <Quotes s={s} m={m} />
-          <AccountHealth s={s} acct={acct} />
-          <DividendFunding m={m} asset={asset} now={now} />
-        </div>
+        <aside className="panel hidden min-w-0 flex-col overflow-hidden lg:flex" aria-label="Trading sidebar">
+          <div role="tablist" aria-label="Sidebar view" className="m-2.5 grid grid-cols-4 gap-1 rounded-full bg-surface-3 p-1">
+            {([["order", "Order"], ["quotes", "Quotes"], ["trades", "Trades"], ["account", "Account"]] as const).map(([k, l]) => (
+              <button key={k} type="button" role="tab" aria-selected={sideTab === k} onClick={() => setSideTab(k)} className={`relative h-9 rounded-full text-[12.5px] font-semibold transition-colors ${sideTab === k ? "text-bg" : "text-dim hover:text-ink"}`}>
+                {sideTab === k && <motion.span layoutId="perp-side-tab" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+                <span className="relative">{l}</span>
+              </button>
+            ))}
+          </div>
+          <div className="min-h-0 flex-1 px-2.5 pb-2.5">
+            {sideTab === "order" && <div className="px-0.5 pb-0.5"><Ticket s={s} m={m} acct={acct} run={run} asset={asset} /></div>}
+            {sideTab === "quotes" && <Quotes s={s} m={m} force="book" />}
+            {sideTab === "trades" && <Quotes s={s} m={m} force="trades" />}
+            {sideTab === "account" && (
+              <div className="space-y-2.5">
+                <AccountHealth s={s} acct={acct} />
+                <DividendFunding m={m} asset={asset} now={now} />
+              </div>
+            )}
+          </div>
+        </aside>
       </div>
 
       {/* mobile: sticky Long / Short above the nav, ticket in a bottom sheet */}
@@ -291,8 +301,9 @@ function quoteLadder(price: number, conf: number) {
 }
 
 /** honest quote panel: the program fills every size at Pyth ± confidence, capped by open interest and pool liquidity */
-function Quotes({ s, m }: { s: PerpsState; m: PerpMarketLive }) {
-  const [view, setView] = useState<"book" | "trades">("book");
+function Quotes({ s, m, force }: { s: PerpsState; m: PerpMarketLive; force?: "book" | "trades" }) {
+  const [viewState, setView] = useState<"book" | "trades">("book");
+  const view = force ?? viewState;
   const ladder = quoteLadder(m.price, m.conf);
   const { asks, bids, spread, decimals } = ladder;
   const qpx = (n: number) => (n > 0 && isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : "-");
@@ -301,12 +312,12 @@ function Quotes({ s, m }: { s: PerpsState; m: PerpMarketLive }) {
   const trades = s.trades.filter((t) => t.symbol === m.symbol);
   const maxT = Math.max(1, ...trades.slice(0, 18).map((t) => t.size));
   return (
-    <div className="panel overflow-hidden">
-      <div className="flex items-center gap-3 border-b border-line px-3 pt-2 text-[12px] font-semibold">
+    <div className={force ? "overflow-hidden rounded-xl" : "panel overflow-hidden"}>
+      {!force && <div className="flex items-center gap-3 border-b border-line px-3 pt-2 text-[12px] font-semibold">
         {(["book", "trades"] as const).map((k) => (
           <button key={k} onClick={() => setView(k)} className={`relative pb-2 ${view === k ? "text-ink" : "text-dim hover:text-ink"}`}>{k === "book" ? "Quotes" : "Trades"}{view === k && <motion.span layoutId="q-tab" className="absolute inset-x-0 -bottom-px h-[2px] rounded bg-lime" />}</button>
         ))}
-      </div>
+      </div>}
       {view === "book" ? (
         <div className="text-[11px]">
           <div className="grid grid-cols-[1fr_1fr] px-3 py-1.5 text-[10px] text-faint"><span>Price (USD)</span><span className="text-right">Fills up to</span></div>
@@ -567,20 +578,18 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
       {reduceOnly ? (
         <Field label="Reduce size (USD)" value={reduceAmt} onChange={setReduceAmt} hint={target ? `max ${fmtUsd(targetUsd)}` : undefined} right={<button onClick={() => setReduceAmt(targetUsd ? String(targetUsd) : "")} className="text-[10px] font-bold text-lime">MAX</button>} />
       ) : <>
-      <Field
-        label={sizeMode === "margin" ? "Margin (USDC)" : sizeMode === "usd" ? "Size (USD order value)" : `Size (${m.underlying})`}
-        value={sizeMode === "margin" ? margin : sizeIn}
-        onChange={sizeMode === "margin" ? setMargin : setSizeIn}
-        hint={sizeMode === "margin" ? `size ${fmtUsd(size)}` : `margin ${fmtUsd(M)}`}
-        right={
-          <span className="flex items-center gap-1.5">
-            <select aria-label="Size unit" value={sizeMode} onChange={(e) => switchMode(e.target.value as "margin" | "usd" | "coin")} className="rounded-md border border-line-2 bg-surface-3 px-1 py-0.5 text-[10px] font-semibold text-ink outline-none">
+      <label className="flex flex-col gap-2.5 rounded-xl border border-line-2 bg-surface-2 px-4 py-3.5 focus-within:border-lime/60">
+        <span className="block text-[11px] leading-none text-dim">{sizeMode === "margin" ? "Margin (USDC)" : sizeMode === "usd" ? "Size (USD order value)" : "Size (" + m.underlying + ")"}<span className="text-faint"> · {sizeMode === "margin" ? "size " + fmtUsd(size) : "margin " + fmtUsd(M)}</span></span>
+        <span className="flex items-center gap-3">
+          <input inputMode="decimal" value={sizeMode === "margin" ? margin : sizeIn} onChange={(e) => (sizeMode === "margin" ? setMargin : setSizeIn)(e.target.value.replace(/[^0-9.]/g, ""))} className="num min-w-0 flex-1 bg-transparent text-xl font-semibold tabular-nums text-ink outline-none" />
+          <span className="flex shrink-0 items-center gap-2.5">
+            <select aria-label="Size unit" value={sizeMode} onChange={(e) => switchMode(e.target.value as "margin" | "usd" | "coin")} className="h-8 rounded-md border border-line-2 bg-surface-3 px-2.5 text-[11px] font-semibold text-ink outline-none">
               <option value="margin">Margin</option><option value="usd">USD</option><option value="coin">{m.underlying}</option>
             </select>
-            <button onClick={() => setPct(1)} className="text-[10px] font-bold text-lime">MAX</button>
+            <button type="button" onClick={() => setPct(1)} className="h-8 rounded-md px-2 text-[11px] font-bold text-lime">MAX</button>
           </span>
-        }
-      />
+        </span>
+      </label>
       <div>
         <input type="range" min={0} max={100} step={1} value={pctOf} onChange={(e) => setPct(Number(e.target.value) / 100)} style={{ ["--fill" as string]: `${pctOf}%` }} className="w-full" aria-label="Percent of available" />
         <div className="mt-0.5 flex justify-between">{[0, 25, 50, 75, 100].map((f) => <button key={f} onClick={() => setPct(f / 100)} className={`num text-[10.5px] ${pctOf === f ? "text-lime" : "text-faint hover:text-ink"}`}>{f}%</button>)}</div>
