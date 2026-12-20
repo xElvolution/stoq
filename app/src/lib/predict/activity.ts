@@ -137,6 +137,16 @@ let inflight: Promise<MarketLive[]> | null = null;
 
 export async function liveMarkets(maxAgeMs = 12_000): Promise<MarketLive[]> {
   if (snap && Date.now() - snap.at < maxAgeMs) return snap.v;
+  // Stale-while-revalidate: serve the last list immediately and refresh in the background,
+  // so a slow or rate limited RPC read never holds up the Predict page.
+  if (snap) {
+    refreshLiveMarkets().catch(() => {});
+    return snap.v;
+  }
+  return refreshLiveMarkets();
+}
+
+function refreshLiveMarkets(): Promise<MarketLive[]> {
   if (inflight) return inflight;
   inflight = (async () => {
     // the chain is the source of truth: every market the Coupon Resolver created, including rollovers

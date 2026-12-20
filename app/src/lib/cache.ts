@@ -7,6 +7,15 @@ let inflight: Promise<SnapshotResponse> | null = null;
 
 export async function getSnapshot(maxAgeMs = 20_000): Promise<SnapshotResponse> {
   if (last && Date.now() - last.at < maxAgeMs) return last.data;
+  // Stale-while-revalidate: once a snapshot exists, serve it right away and refresh in the background.
+  if (last) {
+    refreshSnapshot().catch(() => {});
+    return last.data;
+  }
+  return refreshSnapshot();
+}
+
+function refreshSnapshot(): Promise<SnapshotResponse> {
   if (!inflight) {
     inflight = buildSnapshot()
       .then((d) => {
