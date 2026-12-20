@@ -73,15 +73,15 @@ export default function PerpsTerminal() {
 
   const mine = acct.positions;
   const myOrders = acct.orders;
-  const chart = (
-    <div className="panel overflow-hidden">
+  const chartFor = (tall: boolean) => (
+    <div className={tall ? "panel overflow-hidden lg:flex lg:h-full lg:min-h-[560px] lg:flex-col" : "panel overflow-hidden"}>
       <div className="flex items-center justify-between border-b border-line px-2 py-1.5">
         <div className="flex gap-0.5">
           {TFS.map((t) => <button key={t} aria-pressed={tf === t} onClick={() => setTf(t)} className={`num h-8 rounded-full px-3 text-[12px] font-semibold ${tf === t ? "bg-ink text-bg" : "text-dim hover:text-ink"}`}>{t}</button>)}
         </div>
         <span className="hidden text-[10px] text-faint sm:inline">Spot candles · MA 7 / 14 / 28 · marks use Pyth</span>
       </div>
-      {rows && rows.length > 1 ? <CandleChart candles={rows} symbol={chartSym} source={source} /> : <div className="flex h-[300px] items-center justify-center text-xs text-dim">{rows ? "No candles for this window" : "Loading candles…"}</div>}
+      {rows && rows.length > 1 ? <CandleChart candles={rows} symbol={chartSym} source={source} fill={tall} /> : <div className="flex h-[300px] items-center justify-center text-xs text-dim">{rows ? "No candles for this window" : "Loading candles…"}</div>}
     </div>
   );
 
@@ -119,7 +119,7 @@ export default function PerpsTerminal() {
           <span className="ap-pill rounded-full px-3 py-1.5 text-[11.5px] font-medium">Lists with its Pyth feed</span>
         </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
-          {chart}
+          {chartFor(false)}
           <div className="space-y-3">
             <DividendFunding m={null} asset={asset} now={now} />
             <div className="panel p-4 text-[12.5px] leading-relaxed text-dim">
@@ -157,7 +157,7 @@ export default function PerpsTerminal() {
   );
 
   return (
-    <div className="space-y-2.5 pb-28 lg:pb-0">
+    <div className="perp-workspace space-y-2.5 pb-28 lg:pb-0">
       {pairButton}
       <div className="ap">
         {/* mobile keeps the approved compact grid; desktop is a tight strip beside the price */}
@@ -213,21 +213,26 @@ export default function PerpsTerminal() {
         ))}
       </div>
 
-      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_280px_340px]">
-        <div className="min-w-0 space-y-2.5">
-          <div className={mview === "chart" ? "" : "hidden lg:block"}>{chart}</div>
+      {/* top trading stage: wide chart on the left, order ticket docked on the right (desktop) */}
+      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-stretch xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-2.5 lg:h-full">
+          <div className={`lg:h-full ${mview === "chart" ? "" : "hidden lg:block"}`}>{chartFor(true)}</div>
           <div className={`lg:hidden ${mview === "quotes" ? "" : "hidden"}`}><Quotes s={s} m={m} /></div>
           <div className={`lg:hidden ${mview === "dividends" ? "" : "hidden"}`}><DividendFunding m={m} asset={asset} now={now} /></div>
           <div className={`lg:hidden ${mview === "info" ? "" : "hidden"}`}><div className="panel p-3"><Contract s={s} m={m} /></div></div>
-          {tabsEl}
         </div>
         <div className="hidden min-w-0 space-y-2.5 lg:block">
-          <Quotes s={s} m={m} />
-        </div>
-        <div className="hidden space-y-2.5 lg:block">
           <div className="panel p-3"><Ticket s={s} m={m} acct={acct} run={run} asset={asset} /></div>
           <AccountHealth s={s} acct={acct} />
           <DividendFunding m={m} asset={asset} now={now} />
+        </div>
+      </div>
+
+      {/* lower row: positions / orders / history / funding on the left, quotes and trades on the right (desktop) */}
+      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0">{tabsEl}</div>
+        <div className="hidden min-w-0 lg:block">
+          <Quotes s={s} m={m} />
         </div>
       </div>
 
@@ -251,10 +256,46 @@ export default function PerpsTerminal() {
   );
 }
 
+/**
+ * Stepped quote ladder. The best level on each side sits at the Pyth mark plus or minus its confidence band.
+ * Deeper levels step further away from the mark as the fill size grows, with a minimum step of one display
+ * tick so every level stays distinct after rounding, at a precision matched to the price magnitude.
+ */
+function quoteLadder(price: number, conf: number) {
+  const decimals = price >= 1000 ? 2 : price >= 1 ? 4 : price >= 0.01 ? 6 : 8;
+  const tick = Math.pow(10, -decimals);
+  const half = Math.max(conf > 0 ? conf : 0, price * 0.0001, tick);
+  const step = Math.max(tick, price * 0.0004);
+  // index 0 = smallest size (best level), index 4 = largest size (deepest level)
+  const side = (dir: 1 | -1) => {
+    const out: number[] = [];
+    for (let k = 0; k < 5; k++) {
+      let px = Math.round((price + dir * (half + k * step)) / tick) * tick;
+      px = Number(px.toFixed(decimals));
+      if (k > 0) {
+        const prev = out[k - 1];
+        if (dir > 0 ? px <= prev : px >= prev) px = Number((prev + dir * tick).toFixed(decimals));
+      }
+      out.push(Math.max(0, px));
+    }
+    return out;
+  };
+  const ascAsks = side(1);
+  const descBids = side(-1);
+  return {
+    asks: ascAsks.slice().reverse(), // top row = largest size = highest ask
+    bids: descBids, // top row = smallest size = highest bid
+    spread: Number((ascAsks[0] - descBids[0]).toFixed(decimals + 1)),
+    decimals,
+  };
+}
+
 /** honest quote panel: the program fills every size at Pyth ± confidence, capped by open interest and pool liquidity */
 function Quotes({ s, m }: { s: PerpsState; m: PerpMarketLive }) {
   const [view, setView] = useState<"book" | "trades">("book");
-  const ask = m.price + m.conf, bid = Math.max(0, m.price - m.conf);
+  const ladder = quoteLadder(m.price, m.conf);
+  const { asks, bids, spread, decimals } = ladder;
+  const qpx = (n: number) => (n > 0 && isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : "-");
   const capL = Math.max(0, m.maxOi - m.longOi), capS = Math.max(0, m.maxOi - m.shortOi);
   const steps = [1, 0.5, 0.25, 0.1, 0.05];
   const trades = s.trades.filter((t) => t.symbol === m.symbol);
@@ -272,17 +313,17 @@ function Quotes({ s, m }: { s: PerpsState; m: PerpMarketLive }) {
           {steps.map((f, i) => (
             <div key={`a${i}`} className="relative grid grid-cols-[1fr_1fr] px-3 py-[3px]">
               <motion.span initial={{ width: 0 }} animate={{ width: `${f * 100}%` }} className="absolute inset-y-0 right-0 bg-down/10" />
-              <span className="num relative text-down">{fmtPx(ask)}</span><span className="num relative text-right text-ink">{fmtCompact(capL * f)}</span>
+              <span className="num relative text-down">{qpx(asks[i])}</span><span className="num relative text-right text-ink">{fmtCompact(capL * f)}</span>
             </div>
           ))}
           <div className="flex items-center justify-between border-y border-line bg-surface-2/50 px-3 py-2">
             <span className={`num text-[15px] font-semibold ${(m.change24h ?? 0) >= 0 ? "text-up" : "text-down"}`}>{fmtPx(m.price)}</span>
-            <span className="num text-[10px] text-faint">spread {fmtPx(ask - bid)}</span>
+            <span className="num text-[10px] text-faint">spread {qpx(spread)}{m.price > 0 ? ` · ${((spread / m.price) * 10_000).toFixed(1)} bps` : ""}</span>
           </div>
           {steps.slice().reverse().map((f, i) => (
             <div key={`b${i}`} className="relative grid grid-cols-[1fr_1fr] px-3 py-[3px]">
               <motion.span initial={{ width: 0 }} animate={{ width: `${f * 100}%` }} className="absolute inset-y-0 right-0 bg-up/10" />
-              <span className="num relative text-up">{fmtPx(bid)}</span><span className="num relative text-right text-ink">{fmtCompact(capS * f)}</span>
+              <span className="num relative text-up">{qpx(bids[i])}</span><span className="num relative text-right text-ink">{fmtCompact(capS * f)}</span>
             </div>
           ))}
           <div className="flex justify-end px-3 py-2"><Info title="How fills work" size={15}><p>Stoq perps fill at the Pyth price plus or minus its confidence band. Bars show how much open interest is left on each side.</p></Info></div>

@@ -1015,3 +1015,8 @@ html.light .app-grain { display: block; }
     padding: max(6px, env(safe-area-inset-top)) 12px 12px;
   }
 }
+
+/* Perps workspace only: wider desktop container so chart, ticket and lower row are not compressed */
+@media (min-width: 1024px) {
+  .perp-workspace { width: min(1440px, calc(100vw - 40px)); margin-left: calc((100% - min(1440px, calc(100vw - 40px))) / 2); margin-right: calc((100% - min(1440px, calc(100vw - 40px))) / 2); }
+}
