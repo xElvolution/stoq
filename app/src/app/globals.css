@@ -1020,3 +1020,8 @@ html.light .app-grain { display: block; }
 @media (min-width: 1024px) {
   .perp-workspace { width: min(1440px, calc(100vw - 40px)); margin-left: calc((100% - min(1440px, calc(100vw - 40px))) / 2); margin-right: calc((100% - min(1440px, calc(100vw - 40px))) / 2); }
 }
+
+/* Perps desktop: top navbar spans the same wider workspace as the trading stage below */
+@media (min-width: 1024px) {
+  .app-nav-perps { width: min(1440px, calc(100vw - 40px)); max-width: none; padding-left: 0; padding-right: 0; }
+}

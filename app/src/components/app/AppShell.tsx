@@ -205,6 +205,7 @@ export default function AppShell({ children, seenOnboarding = false }: { childre
   useEffect(() => { const h = () => openN(); window.addEventListener("coupon:notes", h); return () => window.removeEventListener("coupon:notes", h); });
 
   // pair pages (asset, perps, Phoenix perps) carry their own compact back + pair header on phones, like Bybit, so the global bar steps aside
+  const perpsPage = path === "/app/perps";
   const pairPage = path.startsWith("/app/asset/") || path === "/app/perps" || path === "/app/phoenix";
 
   const active = (n: NavItem) => (n.href === "/app" ? path === "/app" : n.match.some((m) => path === m || path.startsWith(`${m}/`)));
@@ -229,9 +230,9 @@ export default function AppShell({ children, seenOnboarding = false }: { childre
           <BellButton unread={unread} onClick={openN} className="hdr-btn" />
         </div>
         {/* desktop: brand, nav capsule, actions */}
-        <div className="relative mx-auto hidden h-16 max-w-[1200px] items-center justify-between px-5 md:flex">
-          <Brand />
-          <nav className="glass absolute left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5">
+        <div className={`mx-auto hidden h-16 max-w-[1200px] grid-cols-[1fr_auto_1fr] items-center px-5 md:grid ${perpsPage ? "app-nav-perps" : ""}`}>
+          <div className="justify-self-start"><Brand /></div>
+          <nav className="glass flex items-center gap-1 justify-self-center rounded-full p-1.5">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className={`relative rounded-full px-4 py-2 text-[13.5px] font-semibold transition-colors ${active(n) ? "text-[#110a26]" : "text-dim hover:text-ink"}`}>
                 {active(n) && <motion.span layoutId="nav-cap" className="absolute inset-0 rounded-full bg-lime shadow-[0_8px_24px_-8px_rgba(153,69,255,0.7)]" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
@@ -239,7 +240,7 @@ export default function AppShell({ children, seenOnboarding = false }: { childre
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 justify-self-end">
             <button onClick={() => setSearch(true)} aria-label="Search" className="glass grid h-10 w-10 place-items-center rounded-full text-dim transition-colors hover:text-ink"><Glyph d={SEARCH} size={18} /></button>
             <ThemeToggle className="glass grid h-10 w-10 text-dim hover:text-ink" />
             <BellButton unread={unread} onClick={openN} className="glass" />
