@@ -190,6 +190,8 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
   const open = day24.length ? day24[0].open : null;
   const prev = a.price != null && ch != null ? a.price / (1 + ch) : null;
   const sess = stock ? usSession(new Date(now)) : null;
+  // The right column only holds the dividend cards, which crypto assets never have, so drop it there instead of leaving 380px blank.
+  const side = !!a.div || divMkts.length > 0;
 
   const openSpot = (side: "buy" | "sell", from: "buy" | "sell" | null = null) => { setSpotSide(side); setSpotFrom(from); setSheet("spot"); };
   const buy = () => (stock ? setSheet("buy") : openSpot("buy"));
@@ -213,7 +215,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
 
       <PairTabs id="ap-tab" className="mt-1" value={tab} onChange={setTab} items={[["chart", "Chart"], ["info", stock ? "Company" : "Info"]] as const} />
 
-      <div className="mt-2 grid gap-3 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className={`mt-2 grid gap-3${side ? " lg:grid-cols-[minmax(0,1fr)_380px]" : ""}`}>
         <div className="min-w-0">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4">
             <div className="min-w-0">
@@ -286,7 +288,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
             </div>
           )}
         </div>
-        <div className="space-y-3">
+        {side && <div className="space-y-3">
           {a.div && <DividendHero d={a.div} ticker={a.ticker} />}
           {divMkts.length > 0 && (
             <div className="panel overflow-hidden">
@@ -299,7 +301,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
               ))}
             </div>
           )}
-        </div>
+        </div>}
       </div>
 
       <div className="ap-bar fixed inset-x-0 above-dock z-30 px-3 pb-1.5 pt-1.5 md:static md:mt-4 md:px-0">

@@ -40,7 +40,7 @@ export function PairSheet({ open, onClose, rows, current, onPick, title = "Pairs
   return (
     <BottomSheet always open={open} onClose={onClose} title={title}>
       <div className="ps -mx-1 flex max-h-[72vh] min-h-[60vh] flex-col">
-        <label className="ps-search flex h-10 items-center gap-2 rounded-full px-4">
+        <label className="ps-search flex h-10 shrink-0 items-center gap-2 rounded-full px-4">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="ps-dim"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a pair" aria-label="Search a pair" className="ps-t h-full min-w-0 flex-1 bg-transparent text-[14px] outline-none" />
           {q && <button type="button" onClick={() => setQ("")} aria-label="Clear search" className="ps-dim grid h-8 w-8 place-items-center">✕</button>}

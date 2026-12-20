@@ -1,20 +1,38 @@
 "use client";
 import { SkelBar } from "@/components/ui/shell";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { MarketLive } from "@/components/predict/usePredictMarkets";
 import { motion } from "framer-motion";
-import { PredictGrid, PredictStrip, usePredictTrade } from "@/components/predict/PredictCards";
+import { PredictCard, PredictStrip, usePredictTrade, WorldPredictCard } from "@/components/predict/PredictCards";
+import type { WorldMarket, WorldCat } from "@/lib/predict/world";
 import { HeroCard } from "@/components/ui/HeroCard";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { statusOf } from "@/components/predict/format";
 import { useTrader } from "@/components/predict/TraderProvider";
 import { usd } from "@/lib/format";
 
-type Cat = "All" | "Dividends" | "Price" | "Awaiting" | "Resolved";
-const CATS: Cat[] = ["All", "Dividends", "Price", "Awaiting", "Resolved"];
+type Cat = "All" | "Stocks" | "Crypto" | "Politics" | "Sports" | "Macro" | "Tech/AI" | "Dividends" | "Price" | "Awaiting" | "Resolved";
+const CATS: Cat[] = ["All", "Stocks", "Crypto", "Politics", "Sports", "Macro", "Tech/AI", "Dividends", "Price", "Awaiting", "Resolved"];
+const WORLD_OF: Partial<Record<Cat, WorldCat>> = { Stocks: "stocks", Crypto: "crypto", Politics: "politics", Sports: "sports", Macro: "macro", "Tech/AI": "tech" };
+type Entry = { key: string; volume: number; liquidity: number; endTs: number; startTs: number; live: boolean; text: string; m?: MarketLive; w?: WorldMarket };
+
+/** Live markets from other categories (Polymarket public data). Never blocks Stoq's own markets: on failure the list is just empty. */
+function useWorldMarkets() {
+  const [world, setWorld] = useState<WorldMarket[]>([]);
+  useEffect(() => {
+    let dead = false;
+    const load = () => fetch("/api/predict/world", { cache: "no-store" }).then((r) => r.json()).then((j) => { if (!dead && Array.isArray(j.markets)) setWorld(j.markets); }).catch(() => {});
+    load();
+    const id = setInterval(() => document.visibilityState === "visible" && load(), 60_000);
+    return () => { dead = true; clearInterval(id); };
+  }, []);
+  return world;
+}
 type SortKey = "volume" | "liquidity" | "ending" | "newest";
 
 export default function PredictionsPage() {
   const { markets, error } = usePredictMarkets();
+  const world = useWorldMarkets();
   const trader = useTrader();
   const trade = usePredictTrade();
   const [cat, setCat] = useState<Cat>("All");
@@ -22,22 +40,32 @@ export default function PredictionsPage() {
   const [sortBy, setSortBy] = useState<SortKey>("ending");
 
   const list = useMemo(() => {
-    let l = [...(markets ?? [])];
     const now = Date.now() / 1000;
-    if (cat === "Dividends") l = l.filter((m) => m.spec.kind === "dividend" && statusOf(m, now) === "live");
-    else if (cat === "Price") l = l.filter((m) => m.spec.kind === "price" && statusOf(m, now) === "live");
-    else if (cat === "Awaiting") l = l.filter((m) => statusOf(m, now) === "awaiting");
-    else if (cat === "Resolved") l = l.filter((m) => statusOf(m, now) === "resolved");
-    else l = l.filter((m) => statusOf(m, now) !== "resolved");
+    let stoq = [...(markets ?? [])];
+    let ext: WorldMarket[] = [];
+    const wc = WORLD_OF[cat];
+    if (cat === "Dividends") stoq = stoq.filter((m) => m.spec.kind === "dividend" && statusOf(m, now) === "live");
+    else if (cat === "Price") stoq = stoq.filter((m) => m.spec.kind === "price" && statusOf(m, now) === "live");
+    else if (cat === "Awaiting") stoq = stoq.filter((m) => statusOf(m, now) === "awaiting");
+    else if (cat === "Resolved") stoq = stoq.filter((m) => statusOf(m, now) === "resolved");
+    else {
+      stoq = stoq.filter((m) => statusOf(m, now) !== "resolved");
+      if (cat === "All") ext = world;
+      else if (wc) { ext = world.filter((w) => w.category === wc); if (wc !== "stocks") stoq = []; }
+    }
+    let l: Entry[] = [
+      ...stoq.map((m): Entry => ({ key: m.spec.market, volume: m.volume, liquidity: m.poolValue, endTs: m.endTs, startTs: m.startTs, live: statusOf(m, now) === "live", text: `${m.spec.question} ${m.spec.symbol}`, m })),
+      ...ext.map((w): Entry => ({ key: w.id, volume: w.volume, liquidity: w.liquidity, endTs: w.endTs, startTs: w.startTs, live: true, text: `${w.question} ${w.label}`, w })),
+    ];
     if (query.trim()) {
       const q = query.toLowerCase();
-      l = l.filter((m) => m.spec.question.toLowerCase().includes(q) || m.spec.symbol.toLowerCase().includes(q));
+      l = l.filter((e) => e.text.toLowerCase().includes(q));
     }
-    l.sort((a, b) => Number(statusOf(a, now) !== "live") - Number(statusOf(b, now) !== "live") || (
-      sortBy === "volume" ? b.volume - a.volume : sortBy === "liquidity" ? b.poolValue - a.poolValue : sortBy === "newest" ? b.startTs - a.startTs : a.endTs - b.endTs),
+    l.sort((a, b) => Number(!a.live) - Number(!b.live) || (
+      sortBy === "volume" ? b.volume - a.volume : sortBy === "liquidity" ? b.liquidity - a.liquidity : sortBy === "newest" ? b.startTs - a.startTs : (a.endTs || Infinity) - (b.endTs || Infinity)),
     );
     return l;
-  }, [markets, cat, query, sortBy]);
+  }, [markets, world, cat, query, sortBy]);
 
   const totals = useMemo(() => {
     const ms = markets ?? [];
@@ -122,7 +150,11 @@ export default function PredictionsPage() {
       )}
       {markets && list.length === 0 && <div className="rounded-[24px] bg-surface p-6 text-center"><div className="text-[14px] font-semibold text-ink">{cat === "Dividends" ? "No live dividend markets" : cat === "Price" ? "No live price markets" : cat === "Awaiting" ? "Nothing waiting to settle" : cat === "Resolved" ? "No settled markets yet" : query ? `Nothing matches "${query}"` : "No markets yet"}</div><div className="mt-1 text-[12.5px] text-dim">{cat === "All" ? "New markets open every week." : "Try All to see every market."}</div>{cat !== "All" && <button type="button" onClick={() => setCat("All")} className="mt-3 h-10 rounded-full bg-surface-3 px-4 text-[13px] font-semibold text-ink">Show all</button>}</div>}
 
-      <PredictGrid list={list} holdingOf={(m) => (trader.tokens[m.yesMint] ?? 0) + (trader.tokens[m.noMint] ?? 0)} onTrade={trade.open} />
+      <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3 lg:gap-4">
+        {list.map((e, i) => e.m
+          ? <PredictCard key={e.key} m={e.m} idx={i} holding={(trader.tokens[e.m.yesMint] ?? 0) + (trader.tokens[e.m.noMint] ?? 0)} onTrade={trade.open} />
+          : e.w ? <WorldPredictCard key={e.key} m={e.w} idx={i} /> : null)}
+      </div>
       {trade.panel}
     </div>
   );

@@ -7,6 +7,7 @@ import { usePredictMarkets, type MarketLive } from "@/components/predict/usePred
 import { MarketView } from "@/components/predict/MarketView";
 import { cents, endLabel, statusOf } from "@/components/predict/format";
 import { usd } from "@/lib/format";
+import type { WorldMarket } from "@/lib/predict/world";
 
 /** Polymarket-style market card: logo and ticker, the question, a live odds bar, volume and end date, and Yes / No buttons that show the live price.
  *  Yes and No open the trade panel on that side; the question opens the full market page. */
@@ -89,5 +90,43 @@ export function PredictStrip({ list, holdingOf, onTrade, onSeeAll }: { list: Mar
         ))}
       </div>
     </div>
+  );
+}
+
+/** Same card as PredictCard, for live markets from other categories (Polymarket). Yes / No open that market on Polymarket,
+ *  since these are not Stoq onchain markets. */
+export function WorldPredictCard({ m, idx = 0 }: { m: WorldMarket; idx?: number }) {
+  const yes = Math.max(0, Math.min(1, m.price));
+  const when = m.endTs ? `Ends ${endLabel(m.endTs)}` : "";
+  return (
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(idx * 0.03, 0.3), duration: 0.25 }}
+      className="pm-card pm-card-lg flex h-full min-w-0 flex-col rounded-[20px] p-4 lg:p-5">
+      <div className="flex min-w-0 items-center gap-2.5">
+        {m.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={m.image} alt="" width={36} height={36} loading="lazy" decoding="async" className="h-9 w-9 shrink-0 rounded-full border border-line-2 bg-surface-2 object-cover" />
+        ) : <TokenLogo symbol={m.label} size={36} />}
+        <div className="min-w-0 flex-1">
+          <div className="pm-t truncate text-[13.5px] font-semibold leading-tight">{m.label}</div>
+          <div className="pm-s truncate text-[11.5px] leading-tight">Polymarket</div>
+        </div>
+      </div>
+      <a href={m.url} target="_blank" rel="noreferrer" className="pm-t mt-3 block line-clamp-2 min-h-[2.6em] text-[15px] font-semibold leading-[1.3] tracking-[-0.01em] hover:underline">{m.question}</a>
+      <div className="mt-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="pm-pct num text-[26px] font-semibold leading-none tracking-[-0.03em]">{Math.round(yes * 100)}%<span className="pm-s ml-1.5 text-[12px] font-normal tracking-normal">chance</span></span>
+        </div>
+        <div className="pm-track mt-2.5 flex h-1.5 gap-[2px] overflow-hidden rounded-full" role="img" aria-label={`${m.yesLabel} ${Math.round(yes * 100)} percent`}>
+          <div className="pm-bar h-full rounded-full" style={{ width: `${yes * 100}%` }} />
+        </div>
+      </div>
+      <div className="pm-s num mt-3 flex items-center justify-between text-[11.5px]">
+        <span>{usd(m.volume, 0)} Vol</span><span>{when}</span>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <a href={m.url} target="_blank" rel="noreferrer" aria-label={`${m.yesLabel} at ${cents(yes)} on Polymarket`} className="pm-yes flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-[14px] font-semibold"><span className="truncate">{m.yesLabel}</span> <span className="num font-bold">{cents(yes)}</span></a>
+        <a href={m.url} target="_blank" rel="noreferrer" aria-label={`${m.noLabel} at ${cents(1 - yes)} on Polymarket`} className="pm-no flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-[14px] font-semibold"><span className="truncate">{m.noLabel}</span> <span className="num font-bold">{cents(1 - yes)}</span></a>
+      </div>
+    </motion.div>
   );
 }
