@@ -312,29 +312,29 @@ function Quotes({ s, m, force }: { s: PerpsState; m: PerpMarketLive; force?: "bo
   const trades = s.trades.filter((t) => t.symbol === m.symbol);
   const maxT = Math.max(1, ...trades.slice(0, 18).map((t) => t.size));
   return (
-    <div className={force ? "overflow-hidden rounded-xl" : "panel overflow-hidden"}>
+    <div className={force === "book" ? "flex h-full flex-col overflow-hidden rounded-xl" : force ? "overflow-hidden rounded-xl" : "panel overflow-hidden"}>
       {!force && <div className="flex items-center gap-3 border-b border-line px-3 pt-2 text-[12px] font-semibold">
         {(["book", "trades"] as const).map((k) => (
           <button key={k} onClick={() => setView(k)} className={`relative pb-2 ${view === k ? "text-ink" : "text-dim hover:text-ink"}`}>{k === "book" ? "Quotes" : "Trades"}{view === k && <motion.span layoutId="q-tab" className="absolute inset-x-0 -bottom-px h-[2px] rounded bg-lime" />}</button>
         ))}
       </div>}
       {view === "book" ? (
-        <div className="text-[11px]">
-          <div className="grid grid-cols-[1fr_1fr] px-3 py-1.5 text-[10px] text-faint"><span>Price (USD)</span><span className="text-right">Fills up to</span></div>
+        <div className={force === "book" ? "flex min-h-0 flex-1 flex-col text-[13px]" : "text-[11px]"}>
+          <div className={`grid grid-cols-[1fr_1fr] ${force === "book" ? "px-3.5 py-2 text-[11px]" : "px-3 py-1.5 text-[10px]"} text-faint`}><span>Price (USD)</span><span className="text-right">Fills up to</span></div>
           {steps.map((f, i) => (
-            <div key={`a${i}`} className="relative grid grid-cols-[1fr_1fr] px-3 py-[3px]">
+            <div key={`a${i}`} className={`relative grid grid-cols-[1fr_1fr] items-center ${force === "book" ? "min-h-[38px] flex-1 px-3.5 py-2.5" : "px-3 py-[3px]"}`}>
               <motion.span initial={{ width: 0 }} animate={{ width: `${f * 100}%` }} className="absolute inset-y-0 right-0 bg-down/10" />
-              <span className="num relative text-down">{qpx(asks[i])}</span><span className="num relative text-right text-ink">{fmtCompact(capL * f)}</span>
+              <span className={`num relative tabular-nums text-down ${force === "book" ? "text-[13px]" : ""}`}>{qpx(asks[i])}</span><span className={`num relative text-right tabular-nums text-ink ${force === "book" ? "text-[13px]" : ""}`}>{fmtCompact(capL * f)}</span>
             </div>
           ))}
-          <div className="flex items-center justify-between border-y border-line bg-surface-2/50 px-3 py-2">
+          <div className={`flex items-center justify-between border-y border-line bg-surface-2/50 ${force === "book" ? "my-1.5 px-3.5 py-3" : "px-3 py-2"}`}>
             <span className={`num text-[15px] font-semibold ${(m.change24h ?? 0) >= 0 ? "text-up" : "text-down"}`}>{fmtPx(m.price)}</span>
-            <span className="num text-[10px] text-faint">spread {qpx(spread)}{m.price > 0 ? ` · ${((spread / m.price) * 10_000).toFixed(1)} bps` : ""}</span>
+            <span className={`num text-faint ${force === "book" ? "text-[11.5px]" : "text-[10px]"}`}>spread {qpx(spread)}{m.price > 0 ? ` · ${((spread / m.price) * 10_000).toFixed(1)} bps` : ""}</span>
           </div>
           {steps.slice().reverse().map((f, i) => (
-            <div key={`b${i}`} className="relative grid grid-cols-[1fr_1fr] px-3 py-[3px]">
+            <div key={`b${i}`} className={`relative grid grid-cols-[1fr_1fr] items-center ${force === "book" ? "min-h-[38px] flex-1 px-3.5 py-2.5" : "px-3 py-[3px]"}`}>
               <motion.span initial={{ width: 0 }} animate={{ width: `${f * 100}%` }} className="absolute inset-y-0 right-0 bg-up/10" />
-              <span className="num relative text-up">{qpx(bids[i])}</span><span className="num relative text-right text-ink">{fmtCompact(capS * f)}</span>
+              <span className={`num relative tabular-nums text-up ${force === "book" ? "text-[13px]" : ""}`}>{qpx(bids[i])}</span><span className={`num relative text-right tabular-nums text-ink ${force === "book" ? "text-[13px]" : ""}`}>{fmtCompact(capS * f)}</span>
             </div>
           ))}
           <div className="flex justify-end px-3 py-2"><Info title="How fills work" size={15}><p>Stoq perps fill at the Pyth price plus or minus its confidence band. Bars show how much open interest is left on each side.</p></Info></div>
@@ -518,13 +518,13 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
         <button onClick={() => setSide(1)} className={`h-9 rounded-full text-[13px] font-semibold transition-all ${!long ? "bg-down text-white" : "text-dim hover:text-ink"}`}>Short</button>
       </div>
       <div className="grid grid-cols-2 gap-1.5">
-        <div className="flex rounded-lg border border-line-2 p-0.5 text-[11px] font-semibold">
-          <button onClick={() => setCross(true)} className={`flex-1 rounded-md py-1 ${cross ? "bg-surface-3 text-ink" : "text-dim"}`}>Cross</button>
-          <button onClick={() => setCross(false)} className={`flex-1 rounded-md py-1 ${!cross ? "bg-surface-3 text-ink" : "text-dim"}`}>Isolated</button>
+        <div className="flex h-[42px] rounded-full border border-line-2 p-1 text-[12px] font-semibold">
+          <button onClick={() => setCross(true)} className={`flex-1 rounded-full px-3 transition-colors ${cross ? "bg-surface-3 text-ink" : "text-dim hover:text-ink"}`}>Cross</button>
+          <button onClick={() => setCross(false)} className={`flex-1 rounded-full px-3 transition-colors ${!cross ? "bg-surface-3 text-ink" : "text-dim hover:text-ink"}`}>Isolated</button>
         </div>
-        <button onClick={() => setLevOpen(true)} className="num flex items-center justify-center gap-1 rounded-lg border border-line-2 text-[12px] font-bold text-lime hover:border-lime/50">{lev}x <span className="text-[10px] text-dim">▾</span></button>
+        <button onClick={() => setLevOpen(true)} className="num flex h-[42px] items-center justify-center gap-1.5 rounded-full border border-line-2 px-4 text-[12.5px] font-bold text-lime hover:border-lime/50">{lev}x <span className="text-[10px] text-dim">▾</span></button>
       </div>
-      {cross && <div className="flex items-center justify-center gap-1 rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-[11px] text-warn">Cross margin: Soon<Info title="Cross margin" size={14}><p>Cross margin is not in the program yet. Every position is isolated, so one bad trade can never touch your other margin.</p></Info></div>}
+      {cross && <div className="flex items-center gap-2 rounded-lg border border-warn/25 bg-warn/[0.08] px-3.5 py-2.5 text-[12px] leading-snug text-warn"><Info compact title="Cross margin" size={15} className="text-warn"><p>Cross margin is not in the program yet. Every position is isolated, so one bad trade can never touch your other margin.</p></Info><span>Cross margin coming soon. Switch to Isolated to trade now.</span></div>}
       <div className="flex justify-center gap-4 border-b border-line text-[12px] font-semibold">
         {([["market", "Market"], ["limit", "Limit"], ["tpsl", "TP / SL"]] as const).map(([k, l]) => {
           const on = k === "tpsl" ? kind === "market" && tpsl : kind === k && !(k === "market" && tpsl);
