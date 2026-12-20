@@ -43,6 +43,7 @@ export function CandleChart({
 }) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const touchActive = useRef(false);
   const plotRef = useRef<HTMLDivElement | null>(null);
   const [plotBox, setPlotBox] = useState<{ w: number; h: number } | null>(null);
 
@@ -136,50 +137,60 @@ export function CandleChart({
             <span className="ma-28">MA28:{active?.ma28.toFixed(2)}</span>
           </>
         )}
+        {hoverIdx !== null && active && (
+          <>
+            <span className="text-dim" data-chart-hover-time>{active.t}</span>
+            <span className={changeUsd >= 0 ? "text-up" : "text-down"} data-chart-hover-change>
+              {changeUsd >= 0 ? "+" : ""}
+              {changeUsd.toFixed(2)} ({changePct >= 0 ? "+" : ""}
+              {changePct.toFixed(2)}%)
+            </span>
+          </>
+        )}
         <span className="ml-auto text-faint hidden sm:inline">{symbol} · {source}</span>
       </div>
 
       <div ref={plotRef} className={fill ? "relative lg:min-h-0 lg:flex-1" : "relative"}>
         {/* Floating OHLCV Tooltip Card on Scrub/Tap */}
         {hoverIdx !== null && active && (
-          <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 w-44 rounded-lg border border-white/15 bg-[#120922]/95 p-2 text-[10px] font-mono shadow-xl backdrop-blur-md">
-            <div className="flex justify-between text-dim">
+          <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 w-44 rounded-lg border border-white/15 bg-[#120922]/95 text-[#f3ecff] p-2 text-[10px] font-mono shadow-xl backdrop-blur-md">
+            <div className="flex justify-between text-[#b7a6d4]">
               <span>Time</span>
-              <span className="text-ink">{active.t}</span>
+              <span className="text-[#f3ecff]">{active.t}</span>
             </div>
-            <div className="mt-0.5 flex justify-between text-dim">
+            <div className="mt-0.5 flex justify-between text-[#b7a6d4]">
               <span>Open</span>
-              <span className="text-ink">{active.open.toFixed(2)}</span>
+              <span className="text-[#f3ecff]">{active.open.toFixed(2)}</span>
             </div>
-            <div className="mt-0.5 flex justify-between text-dim">
+            <div className="mt-0.5 flex justify-between text-[#b7a6d4]">
               <span>High</span>
-              <span className="text-ink">{active.high.toFixed(2)}</span>
+              <span className="text-[#f3ecff]">{active.high.toFixed(2)}</span>
             </div>
-            <div className="mt-0.5 flex justify-between text-dim">
+            <div className="mt-0.5 flex justify-between text-[#b7a6d4]">
               <span>Low</span>
-              <span className="text-ink">{active.low.toFixed(2)}</span>
+              <span className="text-[#f3ecff]">{active.low.toFixed(2)}</span>
             </div>
-            <div className="mt-0.5 flex justify-between text-dim">
+            <div className="mt-0.5 flex justify-between text-[#b7a6d4]">
               <span>Close</span>
-              <span className="text-ink">{active.close.toFixed(2)}</span>
+              <span className="text-[#f3ecff]">{active.close.toFixed(2)}</span>
             </div>
-            <div className="mt-0.5 flex justify-between text-dim">
+            <div className="mt-0.5 flex justify-between text-[#b7a6d4]">
               <span>Change</span>
-              <span className={changeUsd >= 0 ? "text-up" : "text-down"}>
+              <span className={changeUsd >= 0 ? "text-[#3ddc97]" : "text-[#ff6b78]"}>
                 {changeUsd >= 0 ? "+" : ""}
                 {changeUsd.toFixed(2)} ({changePct >= 0 ? "+" : ""}
                 {changePct.toFixed(2)}%)
               </span>
             </div>
-            <div className="mt-0.5 flex justify-between text-dim">
+            <div className="mt-0.5 flex justify-between text-[#b7a6d4]">
               <span>Range</span>
-              <span className="text-ink">
+              <span className="text-[#f3ecff]">
                 {candleRange.toFixed(2)} ({candleRangePct.toFixed(2)}%)
               </span>
             </div>
-            <div className="mt-0.5 flex justify-between text-dim">
+            <div className="mt-0.5 flex justify-between text-[#b7a6d4]">
               <span>Volume</span>
-              <span className="text-ink">{units(active.volume, 0)}</span>
+              <span className="text-[#f3ecff]">{units(active.volume, 0)}</span>
             </div>
           </div>
         )}
@@ -188,15 +199,40 @@ export function CandleChart({
           ref={svgRef}
           viewBox={`0 0 ${w} ${h}`}
           className={fill ? "h-[225px] w-full touch-pan-y overflow-visible sm:h-[290px] lg:absolute lg:inset-0 lg:h-full" : "h-[225px] w-full touch-pan-y overflow-visible sm:h-[290px]"}
-          onPointerDown={(e) => handleScrub(e.clientX)}
+          onPointerDown={(e) => {
+            if (e.pointerType !== "mouse") touchActive.current = true;
+            handleScrub(e.clientX);
+          }}
           onPointerMove={(e) => {
-            if (e.pointerType === "mouse" || e.buttons > 0) handleScrub(e.clientX);
+            if (e.pointerType === "mouse" || e.buttons > 0 || touchActive.current) handleScrub(e.clientX);
+          }}
+          onPointerUp={(e) => {
+            if (e.pointerType !== "mouse") {
+              touchActive.current = false;
+              setHoverIdx(null);
+            }
+          }}
+          onPointerCancel={() => {
+            touchActive.current = false;
+            setHoverIdx(null);
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType === "mouse") setHoverIdx(null);
           }}
           onTouchStart={(e) => {
+            touchActive.current = true;
             if (e.touches[0]) handleScrub(e.touches[0].clientX);
           }}
           onTouchMove={(e) => {
             if (e.touches[0]) handleScrub(e.touches[0].clientX);
+          }}
+          onTouchEnd={() => {
+            touchActive.current = false;
+            setHoverIdx(null);
+          }}
+          onTouchCancel={() => {
+            touchActive.current = false;
+            setHoverIdx(null);
           }}
           onMouseLeave={() => setHoverIdx(null)}
         >
@@ -296,7 +332,8 @@ export function CandleChart({
                 x2={padL + hoverIdx * xStep + xStep / 2}
                 y1={padT}
                 y2={h - 16}
-                stroke="rgba(255,255,255,0.35)"
+                stroke="currentColor"
+                strokeOpacity="0.55"
                 strokeDasharray="3 3"
               />
               <line
@@ -304,8 +341,24 @@ export function CandleChart({
                 x2={w - padR}
                 y1={yOf(candles[hoverIdx].close)}
                 y2={yOf(candles[hoverIdx].close)}
-                stroke="rgba(255,255,255,0.28)"
+                stroke="currentColor"
+                strokeOpacity="0.4"
                 strokeDasharray="3 3"
+              />
+              <circle
+                cx={padL + hoverIdx * xStep + xStep / 2}
+                cy={yOf(candles[hoverIdx].close)}
+                r="7"
+                fill="#9945ff"
+                fillOpacity="0.25"
+              />
+              <circle
+                cx={padL + hoverIdx * xStep + xStep / 2}
+                cy={yOf(candles[hoverIdx].close)}
+                r="3.5"
+                fill="#9945ff"
+                stroke="var(--color-bg)"
+                strokeWidth="1.5"
               />
             </>
           )}
