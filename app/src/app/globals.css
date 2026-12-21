@@ -1025,3 +1025,9 @@ html.light .app-grain { display: block; }
 @media (min-width: 1024px) {
   .app-nav-perps { width: min(1440px, calc(100vw - 40px)); max-width: none; padding-left: 0; padding-right: 0; }
 }
+
+/* Opening reveal: curtain over the page, circle blooms from the left edge */
+.stoq-intro-overlay { display: none; }
+html.stoq-intro .stoq-intro-overlay { display: block; position: fixed; inset: 0; z-index: 9999; pointer-events: auto; }
+.stoq-intro-curtain { position: absolute; inset: 0; background: #0e0820; will-change: mask-image, -webkit-mask-image; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.stoq-intro-logo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 16px; color: #f5f1fd; will-change: opacity, transform; }
